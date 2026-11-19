@@ -1,846 +1,1012 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduScan</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduScan — Số hóa học bạ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/medium-zoom/dist/medium-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .highlight-error { background-color:#FFF8E1!important; color:#D97706; font-weight:600; }
+    ::-webkit-scrollbar { width:8px; height:8px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:rgba(0,0,0,.15); border-radius:100px; }
+    .medium-zoom-overlay { z-index:99998!important; background-color:rgba(0,0,0,.6)!important; backdrop-filter:blur(8px); }
+    .medium-zoom-image--opened { z-index:99999!important; border-radius:16px; }
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Thư viện xuất Excel -->
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-    <!-- Font Awesome -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <!-- SweetAlert2 -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Medium Zoom -->
-    <script src="https://cdn.jsdelivr.net/npm/medium-zoom/dist/medium-zoom.min.js"></script>
-    <!-- Supabase JS -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
-    
-    <style>
-        /* Phông chữ San Francisco / Inter phong cách Apple */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        
-        /* Hiệu ứng báo lỗi ô điểm */
-        .highlight-error { background-color: #FFF8E1 !important; color: #D97706; font-weight: 600; }
-        
-        /* Thanh cuộn macOS */
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 100px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
+.apple-input {
+  background: #FFFFFF;
+  color: #1D1D1F;
+  border: 1px solid #D2D2D7;
+  opacity: 1;
+  -webkit-text-fill-color: #1D1D1F;
+  transition: all .2s ease;
+}
 
-        /* Sửa z-index cho Zoom ảnh */
-        .medium-zoom-overlay { z-index: 99998 !important; background-color: rgba(0, 0, 0, 0.6) !important; backdrop-filter: blur(8px); }
-        .medium-zoom-image--opened { z-index: 99999 !important; border-radius: 16px; }
+.apple-input:focus {
+  background: #FFFFFF;
+  border-color: #0071E3;
+  box-shadow: 0 0 0 4px rgba(0,113,227,.15);
+  outline: none;
+}
 
-        /* Style ô nhập liệu Apple */
-        .apple-input {
-            background-color: #F5F5F7;
-            border: 1px solid transparent;
-            transition: all 0.2s ease;
-        }
-        .apple-input:focus {
-            background-color: #FFFFFF;
-            border-color: #0071E3;
-            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15);
-        }
+    .apple-shadow { box-shadow:0 4px 24px rgba(0,0,0,.04),0 1px 2px rgba(0,0,0,.02); }
+    .editable-header:focus { background:rgba(0,0,0,.05); outline:none; box-shadow:inset 0 0 0 1px rgba(0,0,0,.1); }
+    .swal2-popup { border-radius:24px!important; }
+  </style>
 
-        /* Đổ bóng mềm Apple */
-        .apple-shadow {
-            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-        }
+<style>
+.auth-popup {
+  border-radius: 22px !important;
+  padding: 28px !important;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.12) !important;
+}
 
-        /* Hiệu ứng focus cho tiêu đề cột */
-        .editable-header:focus { 
-            background-color: rgba(0,0,0,0.05); 
-            outline: none; 
-            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); 
-        }
+.auth-title {
+  font-size: 23px !important;
+  font-weight: 700 !important;
+  color: #1D1D1F !important;
+}
 
-        /* Tuỳ chỉnh viền SweetAlert cho đẹp hơn */
-        .swal2-popup { border-radius: 24px !important; }
-    </style>
+.auth-content {
+  color: #6E6E73 !important;
+  font-size: 14px !important;
+}
+
+.auth-actions {
+  width: 100%;
+  gap: 10px !important;
+  margin-top: 24px !important;
+}
+
+.auth-btn {
+  border: none !important;
+  border-radius: 12px !important;
+  padding: 12px 18px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  transition: all 0.2s ease !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
+.auth-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.95);
+}
+
+.auth-btn-primary {
+  background: #0071E3 !important;
+  color: white !important;
+}
+
+.auth-btn-secondary {
+  background: #EAF3FF !important;
+  color: #0071E3 !important;
+}
+
+.auth-btn-ghost {
+  background: #F5F5F7 !important;
+  color: #6E6E73 !important;
+  flex: 0 0 100%;
+}
+.swal2-close {
+    color: #9CA3AF !important;
+    font-size: 30px !important;
+    font-weight: 300 !important;
+    border-radius: 10px !important;
+}
+
+.swal2-close:hover {
+    color: #111827 !important;
+    background: #F3F4F6 !important;
+}
+</style>
+
+
 </head>
 <body class="bg-[#F5F5F7] min-h-screen flex flex-col text-[#1D1D1F] antialiased">
-
-    <!-- Header Glassmorphism -->
-    <header class="bg-white/70 backdrop-blur-xl border-b border-[#E5E5EA] py-3 px-6 sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto flex justify-between items-center">
-            <div class="flex items-center space-x-2.5">
-                <div class="bg-[#1D1D1F] text-white w-8 h-8 rounded-lg flex items-center justify-center text-sm shadow-sm">
-                    <i class="fa-solid fa-leaf"></i>
-                </div>
-                <div>
-                    <h1 class="text-[17px] font-semibold tracking-tight text-[#1D1D1F] leading-tight">EduScan</h1>
-                    <p class="text-[11px] text-[#86868B] font-medium">Hệ thống Số hóa Học bạ</p>
-                </div>
-            </div>
-
-            <!-- CỤM NÚT ĐĂNG NHẬP & AUTO SAVE -->
-            <div class="flex items-center gap-3">
-                <div id="saveBadge" class="hidden text-[12px] font-medium px-3 py-1.5 rounded-full bg-gray-100 text-[#86868B] items-center gap-1.5 transition-all">
-                    <i id="saveBadgeIcon" class="fa-solid fa-cloud-check text-[#34C759]"></i>
-                    <span id="saveBadgeText">Đã lưu nháp</span>
-                </div>
-
-                <div id="authContainer">
-                    <button id="loginBtn" onclick="openAuthModal()" class="bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-1.5 rounded-full text-[13px] font-medium transition-all active:scale-95 flex items-center gap-2 shadow-sm">
-                        <i class="fa-solid fa-user"></i> Đăng nhập
-                    </button>
-                    <div id="userInfo" class="hidden flex items-center gap-2">
-                        <div class="w-8 h-8 rounded-full bg-[#0071E3] text-white flex items-center justify-center font-semibold text-xs uppercase shadow-sm" id="userAvatar">U</div>
-                        <span id="userEmail" class="text-[13px] font-medium text-[#1D1D1F] hidden sm:inline"></span>
-                        <button onclick="openHistoryModal()" class="text-[#86868B] hover:text-[#0071E3] bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition-colors ml-2" title="Xem lịch sử">
-                            <i class="fa-solid fa-clock-rotate-left"></i>
-                        </button>
-                        <button onclick="handleLogout()" class="text-[#86868B] hover:text-[#FF3B30] bg-gray-100 hover:bg-red-50 p-2 rounded-full transition-colors ml-1" title="Đăng xuất">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-            <!-- KẾT THÚC CỤM ĐĂNG NHẬP -->
-
+<header class="bg-white/70 backdrop-blur-xl border-b border-[#E5E5EA] py-3 px-4 md:px-6 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto flex justify-between items-center gap-3">
+    <div class="flex items-center space-x-2.5 shrink-0">
+      <div class="bg-[#1D1D1F] text-white w-8 h-8 rounded-lg flex items-center justify-center text-sm shadow-sm"><i class="fa-solid fa-leaf"></i></div>
+      <div><h1 class="text-[17px] font-semibold tracking-tight leading-tight">EduScan</h1><p class="text-[11px] text-[#86868B] font-medium">Hệ thống Số hóa Học bạ</p></div>
+    </div>
+    <div class="flex items-center gap-2 md:gap-3">
+      <div id="saveBadge" class="hidden text-[12px] font-medium px-3 py-1.5 rounded-full bg-gray-100 text-[#86868B] items-center gap-1.5"><i id="saveBadgeIcon" class="fa-solid fa-cloud text-[#34C759]"></i><span id="saveBadgeText">Đã lưu nháp</span></div>
+      <div id="authContainer">
+        <button id="loginBtn" onclick="openAuthModal()" class="bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-2 rounded-full text-[13px] font-medium flex items-center gap-2 shadow-sm"><i class="fa-solid fa-user"></i> Đăng nhập</button>
+        <div id="userInfo" class="hidden items-center gap-2">
+          <div id="userAvatar" class="w-8 h-8 rounded-full bg-[#0071E3] text-white flex items-center justify-center font-semibold text-xs uppercase">U</div>
+          <span id="userEmail" class="text-[13px] font-medium hidden sm:inline"></span>
+          <button onclick="openHistoryModal()" class="text-[#86868B] hover:text-[#0071E3] bg-gray-100 p-2 rounded-full" title="Lịch sử"><i class="fa-solid fa-clock-rotate-left"></i></button>
+          <button onclick="handleLogout()" class="text-[#86868B] hover:text-[#FF3B30] bg-gray-100 p-2 rounded-full" title="Đăng xuất"><i class="fa-solid fa-right-from-bracket"></i></button>
         </div>
-    </header>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8 space-y-6">
+  <section id="dropzone" class="border-[1.5px] border-dashed border-[#C7C7CC] bg-white hover:border-[#0071E3] transition-colors rounded-[24px] p-8 md:p-12 text-center cursor-pointer apple-shadow">
+    <!-- <input type="file" id="fileInput" class="hidden" accept="image/*" multiple> -->
+     <input
+      type="file"
+      id="fileInput"
+      class="hidden"
+      accept="image/*"
+      multiple
+    >
+    <input
+      type="file"
+      id="cameraInput"
+      class="hidden"
+      accept="image/*"
+      capture="environment"
+    >
+    <div class="max-w-md mx-auto space-y-3 pointer-events-none"><i class="fa-solid fa-arrow-up-from-bracket text-3xl text-[#0071E3] mb-2 opacity-80"></i><h3 class="text-xl font-semibold tracking-tight">Kéo thả ảnh học bạ vào đây</h3><p class="text-[14px] text-[#86868B]">Hoặc <span class="text-[#0071E3]">chọn một hoặc nhiều ảnh</span> từ máy tính (JPG, PNG)</p><p class="text-xs text-gray-400">Tối đa 15 MB mỗi ảnh</p></div>
+  </section>
+  <section id="batchResultsContainer" class="hidden bg-white rounded-[24px] p-5 apple-shadow">
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-4"><div><h2 class="text-lg font-semibold">Kết quả xử lý học bạ</h2><p class="text-xs text-gray-500 mt-1">Chọn một học sinh để xem hoặc chỉnh sửa bảng điểm.</p></div><span id="batchSummary" class="text-sm text-gray-500"></span></div>
+    <div id="batchResultsList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+    <div class="flex flex-wrap gap-2 mt-4"><button onclick="exportBatchToExcel()" class="bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-2 rounded-full text-[13px] font-medium flex items-center gap-2"><i class="fa-solid fa-file-excel"></i> Xuất Excel tất cả học sinh</button><button onclick="clearBatchResults()" class="bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-full text-[13px] font-medium">Đóng danh sách</button></div>
+  </section>
+  <section id="loading" class="hidden w-full py-2 animate-pulse space-y-6"><div class="p-4 bg-[#0071E3]/10 border border-[#0071E3]/20 rounded-[20px] text-center apple-shadow"><p id="loadingText" class="text-[#0071E3] font-semibold text-[15px]"><i class="fa-solid fa-spinner fa-spin mr-2"></i>AI đang phân tích học bạ...</p></div><div class="h-64 bg-[#E5E5EA] rounded-[24px]"></div></section>
+  <section id="resultContainer" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div class="lg:col-span-5 bg-white p-2 rounded-[24px] apple-shadow lg:sticky lg:top-24 self-start min-w-0"><div class="w-full h-[calc(100vh-10rem)] min-h-[400px] max-h-[850px] bg-[#F5F5F7] rounded-[18px] flex items-center justify-center overflow-hidden group relative"><img id="imagePreview" class="w-full h-full object-contain cursor-zoom-in" src="" alt="Học bạ"><div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white text-[11px] px-3 py-1.5 rounded-full pointer-events-none opacity-0 group-hover:opacity-100">Nhấn để phóng to</div></div></div>
+    <div class="lg:col-span-7 space-y-6 min-w-0">
+      <div id="warningContainer" class="hidden bg-[#FFF8E1] rounded-[20px] p-5 text-[#92400E] text-[14px] apple-shadow border border-[#FDE68A"><div class="font-semibold flex items-center gap-2 mb-3 text-[#D97706]"><i class="fa-solid fa-triangle-exclamation"></i>Cảnh báo OCR cần kiểm tra lại:</div><ul id="warningList" class="list-disc pl-5 text-[13.5px] space-y-2"></ul></div>
+      <div class="bg-white p-6 rounded-[24px] apple-shadow"><h2 class="text-lg font-semibold mb-5 flex items-center"><i class="fa-regular fa-id-badge mr-2.5 text-[#0071E3]"></i>Thông tin học sinh</h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
+        <label class="text-[12px] text-[#86868B] font-medium">Họ và tên<input type="text" id="inputHoTen" oninput="triggerAutoSave()" class="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input"></label>
+        <label class="text-[12px] text-[#86868B] font-medium">Lớp<input type="text" id="inputLop" oninput="triggerAutoSave()" class="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input"></label>
+        <label class="text-[12px] text-[#86868B] font-medium">Năm học<input type="text" id="inputNamHoc" oninput="triggerAutoSave()" class="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input"></label>
+        <label class="text-[12px] text-[#86868B] font-medium">Ban / Chuyên<input type="text" id="inputBan" oninput="triggerAutoSave()" class="w-full mt-1.5 px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input"></label>
+      </div></div>
+      <div class="bg-white rounded-[24px] apple-shadow overflow-hidden flex flex-col"><div class="p-5 md:p-6 pb-4 flex justify-between items-center border-b border-[#F5F5F7] flex-wrap gap-3"><h2 class="text-lg font-semibold flex items-center"><i class="fa-solid fa-list-ol mr-2.5 text-[#0071E3]"></i>Bảng điểm chi tiết</h2><div class="flex flex-wrap items-center gap-2"><button onclick="addColumn()" class="bg-[#F5F5F7] hover:bg-[#E5E5EA] border border-[#E5E5EA] px-3 py-2 rounded-full text-[13px] font-medium flex items-center gap-2"><i class="fa-solid fa-table-columns"></i> Thêm cột</button><button onclick="addRow()" class="bg-[#34C759] hover:bg-[#32B353] text-white px-3 py-2 rounded-full text-[13px] font-medium flex items-center gap-2"><i class="fa-solid fa-plus"></i> Thêm dòng</button><button onclick="exportToExcel()" class="bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-2 rounded-full text-[13px] font-medium flex items-center gap-2"><i class="fa-solid fa-download"></i> Xuất Excel</button></div></div><div id="tableContainer" class="overflow-x-auto max-h-[500px]"><table id="scoreTable" class="w-full text-[14px] text-left whitespace-nowrap relative"></table></div></div>
+    </div>
+  </section>
+</main>
+<footer class="mt-12 py-8"><div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4"><div class="text-[#86868B] text-[12px] font-medium text-center md:text-left"><p>© 2026 EduScan. All rights reserved.</p><p class="mt-1 opacity-80">AI-powered Academic Record Digitization System.</p></div><div class="text-[#86868B] flex gap-5"><i class="fa-brands fa-github text-[18px]"></i><i class="fa-solid fa-envelope text-[18px]"></i></div></div></footer>
+<script src="config.js"></script>
+<script>
+'use strict';
 
-    <main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8 space-y-6">
-        
-        <!-- Dropzone -->
-        <div id="dropzone" class="border-[1.5px] border-dashed border-[#C7C7CC] bg-white hover:border-[#0071E3] transition-colors duration-300 rounded-[24px] p-12 text-center cursor-pointer apple-shadow">
-            <input type="file" id="fileInput" class="hidden" accept="image/*">
-            <div class="max-w-md mx-auto space-y-3 pointer-events-none">
-                <i class="fa-solid fa-arrow-up-from-bracket text-3xl text-[#0071E3] mb-2 opacity-80"></i>
-                <h3 class="text-xl font-semibold tracking-tight">Kéo thả ảnh học bạ vào đây</h3>
-                <p class="text-[14px] text-[#86868B]">Hoặc <span class="text-[#0071E3]">chọn file từ máy tính</span> (JPG, PNG)</p>
-            </div>
-        </div>
+if (!window.supabase || typeof SUPABASE_CONFIG === 'undefined' || !SUPABASE_CONFIG.URL || !SUPABASE_CONFIG.KEY) {
+  document.body.insertAdjacentHTML('afterbegin', '<div class="bg-red-100 text-red-800 p-3 text-sm text-center">Không đọc được cấu hình Supabase. Hãy kiểm tra file config.js.</div>');
+}
+const supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.URL, SUPABASE_CONFIG.KEY);
+let currentUser = null;
+let currentDocId = null;
+let autoSaveTimer = null;
+let loadingInterval = null;
+let batchResults = [];
+let activeBatchIndex = -1;
+let currentObjectUrl = null;
+let currentImageFile = null;
+let currentImagePath = null;
+let saveInProgress = null;
+let batchSwitchQueue = Promise.resolve();
 
-        <!-- Màn hình chờ (Loading) -->
-        <div id="loading" class="hidden w-full py-2 animate-pulse space-y-6">
-            <div class="p-4 bg-[#0071E3]/10 border border-[#0071E3]/20 rounded-[20px] text-center apple-shadow">
-                <p id="loadingText" class="text-[#0071E3] font-semibold text-[15px] transition-all duration-300">
-                    <i class="fa-solid fa-spinner fa-spin mr-2"></i>AI đang phân tích từng dòng chữ, vui lòng đợi giây lát...
-                </p>
-            </div>
-            <div class="flex flex-col lg:flex-row gap-8">
-                <div class="w-full lg:w-5/12 h-[600px] bg-[#E5E5EA] rounded-[24px]"></div>
-                <div class="w-full lg:w-7/12 space-y-6">
-                    <div class="h-8 bg-[#E5E5EA] rounded-full w-1/3"></div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div class="h-14 bg-[#E5E5EA] rounded-xl"></div>
-                        <div class="h-14 bg-[#E5E5EA] rounded-xl"></div>
-                        <div class="h-14 bg-[#E5E5EA] rounded-xl"></div>
-                        <div class="h-14 bg-[#E5E5EA] rounded-xl"></div>
-                    </div>
-                    <div class="h-64 bg-[#E5E5EA] rounded-[24px] w-full mt-8"></div>
-                </div>
-            </div>
-        </div>
+const Toast = Swal.mixin({toast:true,position:'top-end',showConfirmButton:false,timer:3000,timerProgressBar:true});
+const zoom = mediumZoom('#imagePreview',{margin:40,background:'rgba(0,0,0,.4)'});
+const loadingSteps = ['Đang kiểm tra chất lượng và căn chỉnh ảnh...','Đang định vị vùng thông tin và bảng điểm...','Đang nhận diện chữ và điểm số...','Đang rà soát các vùng có thể sai lệch...','Đang tổng hợp kết quả OCR...'];
+const $ = id => document.getElementById(id);
 
-        <!-- Khung Kết Quả -->
-        <div id="resultContainer" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            <div class="lg:col-span-5 bg-white p-2 rounded-[24px] apple-shadow sticky top-24 self-start min-w-0">
-                <div class="w-full h-[calc(100vh-10rem)] min-h-[450px] bg-[#F5F5F7] rounded-[18px] flex items-center justify-center overflow-hidden group relative">
-                    <img id="imagePreview" class="w-full h-full object-contain cursor-zoom-in transition-transform duration-500 group-hover:scale-[1.01]" src="" alt="Học bạ">
-                    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 backdrop-blur-md text-white text-[11px] px-3 py-1.5 rounded-full pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        Nhấn để phóng to
-                    </div>
-                </div>
-            </div>
+window.addEventListener('DOMContentLoaded', async () => {
+  const {data,error} = await supabaseClient.auth.getSession();
+  if (error) console.error('Không lấy được phiên đăng nhập:', error.message);
+  updateAuthUI(data?.session?.user || null);
+  supabaseClient.auth.onAuthStateChange((_event,session) => updateAuthUI(session?.user || null));
+});
+function updateAuthUI(user) {
+  currentUser = user;
+  $('loginBtn').classList.toggle('hidden',!!user);
+  $('userInfo').classList.toggle('hidden',!user);
+  $('userInfo').classList.toggle('flex',!!user);
+  $('saveBadge').classList.toggle('hidden',!user);
+  if (user) { $('userEmail').textContent=(user.email||'').split('@')[0]; $('userAvatar').textContent=(user.email||'U').charAt(0).toUpperCase(); }
+}
+// function openAuthModal() {
+//   Swal.fire({title:'Chào mừng bạn',html:`<div class="text-left space-y-4"><p class="text-sm text-gray-500">Đăng nhập để quản lý và số hóa học bạ.</p><label class="block text-sm font-medium">Email<input id="authEmail" type="email" class="swal2-input" placeholder="name@example.com" style="margin:8px 0;width:100%"></label><label class="block text-sm font-medium">Mật khẩu<input id="authPassword" type="password" class="swal2-input" placeholder="Tối thiểu 6 ký tự" style="margin:8px 0;width:100%"></label></div>`,showCancelButton:true,showCloseButton:true,showDenyButton:true,confirmButtonText:'Đăng nhập',denyButtonText:'Tạo tài khoản',cancelButtonText:'Đóng',confirmButtonColor:'#0071E3',denyButtonColor:'#34C759',preConfirm:async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){Swal.showValidationMessage('Vui lòng nhập email và mật khẩu');return false;}const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){Swal.showValidationMessage(error.message);return false;}return true;},preDeny:async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){Swal.showValidationMessage('Vui lòng nhập email và mật khẩu');return false;}if(password.length<6){Swal.showValidationMessage('Mật khẩu phải từ 6 ký tự trở lên');return false;}const {error}=await supabaseClient.auth.signUp({email,password});if(error){Swal.showValidationMessage(error.message);return false;}return true;}}).then(r=>{if(r.isConfirmed)Toast.fire({icon:'success',title:'Đăng nhập thành công'});else if(r.isDenied)Toast.fire({icon:'success',title:'Đã gửi yêu cầu đăng ký'});});
+// }
 
-            <div class="lg:col-span-7 space-y-6 min-w-0">
-                
-                <div id="warningContainer" class="hidden bg-[#FFF8E1] rounded-[20px] p-5 text-[#92400E] text-[14px] apple-shadow border border-[#FDE68A]">
-                    <div class="font-semibold flex items-center gap-2 mb-3 text-[#D97706] text-[15px]">
-                        <i class="fa-solid fa-triangle-exclamation"></i>Cảnh báo OCR cần kiểm tra lại:
-                    </div>
-                    <ul id="warningList" class="list-none text-[13.5px] space-y-2 font-medium opacity-95"></ul>
-                </div>
 
-                <div class="bg-white p-6 rounded-[24px] apple-shadow">
-                    <h2 class="text-lg font-semibold tracking-tight mb-5 flex items-center"><i class="fa-regular fa-id-badge mr-2.5 text-[#0071E3]"></i>Thông tin học sinh</h2>
-                    <div class="grid grid-cols-2 gap-x-4 gap-y-5">
-                        <div>
-                            <label class="text-[12px] text-[#86868B] font-medium mb-1.5 block">Họ và tên</label>
-                            <input type="text" id="inputHoTen" oninput="triggerAutoSave()" class="w-full px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input">
-                        </div>
-                        <div>
-                            <label class="text-[12px] text-[#86868B] font-medium mb-1.5 block">Lớp</label>
-                            <input type="text" id="inputLop" oninput="triggerAutoSave()" class="w-full px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input">
-                        </div>
-                        <div>
-                            <label class="text-[12px] text-[#86868B] font-medium mb-1.5 block">Năm học</label>
-                            <input type="text" id="inputNamHoc" oninput="triggerAutoSave()" class="w-full px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input">
-                        </div>
-                        <div>
-                            <label class="text-[12px] text-[#86868B] font-medium mb-1.5 block">Ban / Chuyên</label>
-                            <input type="text" id="inputBan" oninput="triggerAutoSave()" class="w-full px-3.5 py-2.5 rounded-xl text-[14px] font-medium outline-none apple-input">
-                        </div>
-                    </div>
-                </div>
+function openAuthModal() {
+  Swal.fire({
+    title: 'Đăng nhập EduScan',
+    html: `
+      <div class="text-left space-y-4">
 
-                <div class="bg-white rounded-[24px] apple-shadow overflow-hidden flex flex-col">
-                    <div class="p-6 pb-4 flex justify-between items-center border-b border-[#F5F5F7] flex-wrap gap-4">
-                        <h2 class="text-lg font-semibold tracking-tight flex items-center"><i class="fa-solid fa-list-ol mr-2.5 text-[#0071E3]"></i>Bảng điểm chi tiết</h2>
-                        
-                        <div class="flex items-center gap-2">
-                            <button onclick="addColumn()" class="bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#1D1D1F] border border-[#E5E5EA] px-3 py-2 rounded-full text-[13px] font-medium transition-all active:scale-95 flex items-center gap-2">
-                                <i class="fa-solid fa-table-columns"></i> Thêm cột
-                            </button>
-                            <button onclick="addRow()" class="bg-[#34C759] hover:bg-[#32B353] text-white px-3 py-2 rounded-full text-[13px] font-medium transition-all active:scale-95 flex items-center gap-2 shadow-sm">
-                                <i class="fa-solid fa-plus"></i> Thêm dòng
-                            </button>
-                            <button onclick="exportToExcel()" class="bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-2 rounded-full text-[13px] font-medium transition-all active:scale-95 flex items-center gap-2 shadow-sm">
-                                <i class="fa-solid fa-download"></i> Xuất Excel
-                            </button>
-                        </div>
-                    </div>
+        <p class="text-sm text-gray-500 text-center mb-5">
+          Đăng nhập để số hóa học bạ và quản lý lịch sử của bạn.
+        </p>
 
-                    <div id="tableContainer" class="overflow-x-auto max-h-[500px]">
-                        <table id="scoreTable" class="w-full text-[14px] text-left whitespace-nowrap relative">
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
+        <label class="block text-sm font-semibold text-gray-700">
+          Địa chỉ email
+          <input id="authEmail"
+            type="email"
+            class="swal2-input"
+            placeholder="example@gmail.com"
+            style="
+              display:block;
+              width:100%;
+              margin:8px 0 0;
+              height:46px;
+              border:1px solid #E5E7EB;
+              border-radius:10px;
+              font-size:14px;
+              box-shadow:none;
+              padding:0 14px;
+              box-sizing:border-box;
+            ">
+        </label>
 
-    <footer class="bg-[#F5F5F7] mt-12 py-8">
-        <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div class="text-[#86868B] text-[12px] font-medium text-center md:text-left">
-                <p>&copy; 2026 EduLens. All rights reserved.</p>
-                <p class="mt-1 opacity-80">AI-powered Academic Record Digitization System.</p>
-            </div>
-            <div class="flex space-x-5 text-[#86868B]">
-                <a href="#" class="hover:text-[#1D1D1F] transition-colors"><i class="fa-brands fa-github text-[18px]"></i></a>
-                <a href="#" class="hover:text-[#1D1D1F] transition-colors"><i class="fa-solid fa-envelope text-[18px]"></i></a>
-            </div>
-        </div>
-    </footer>
-    <script src="config.js"></script>
-    <script>
-        // ==========================================
-        // CẤU HÌNH SUPABASE (Đã nhúng KEY của bạn)
-        // ==========================================
-        
-        const supabaseClient = window.supabase.createClient(SUPABASE_CONFIG.URL, SUPABASE_CONFIG.KEY);
-        let currentUser = null;
-        let currentDocId = null;
-        let autoSaveTimer = null;
+        <label class="block text-sm font-semibold text-gray-700">
+          Mật khẩu
+          <input id="authPassword"
+            type="password"
+            class="swal2-input"
+            placeholder="Nhập mật khẩu của bạn"
+            style="
+              display:block;
+              width:100%;
+              margin:8px 0 0;
+              height:46px;
+              border:1px solid #E5E7EB;
+              border-radius:10px;
+              font-size:14px;
+              box-shadow:none;
+              padding:0 14px;
+              box-sizing:border-box;
+            ">
+        </label>
 
-        const Toast = Swal.mixin({
-            toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true,
+        <p class="text-xs text-gray-400 text-center pt-1">
+          Chưa có tài khoản? Chọn Tạo tài khoản mới bên dưới.
+        </p>
+
+      </div>
+    `,
+
+    showCancelButton: false,
+    showDenyButton: true,
+    showCloseButton: true,
+    confirmButtonText: 'Đăng nhập',
+    denyButtonText: 'Tạo tài khoản mới',
+    buttonsStyling: false,
+
+    customClass: {
+      popup: 'rounded-2xl p-6',
+      title: 'text-xl font-bold text-gray-900',
+      htmlContainer: 'text-gray-600',
+      actions: 'w-full flex flex-col gap-2 mt-5',
+      confirmButton: 'w-full rounded-xl px-5 py-3 text-sm font-semibold text-white bg-[#0071E3] hover:bg-[#0062CC] transition-colors',
+      denyButton: 'w-full rounded-xl px-5 py-3 text-sm font-semibold text-[#0071E3] bg-[#EAF3FF] hover:bg-[#DCEBFF] transition-colors',
+      //cancelButton: 'w-full rounded-xl px-5 py-3 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors'
+    },
+
+    reverseButtons: false,
+
+    preConfirm: async () => {
+      const email = $('authEmail').value.trim();
+      const password = $('authPassword').value;
+
+      if (!email || !password) {
+        Swal.showValidationMessage('Vui lòng nhập email và mật khẩu');
+        return false;
+      }
+
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        Swal.showValidationMessage('Email hoặc mật khẩu không chính xác');
+        return false;
+      }
+
+      return true;
+    }
+
+  }).then(result => {
+
+    if (result.isConfirmed) {
+      Toast.fire({
+        icon: 'success',
+        title: 'Đăng nhập thành công'
+      });
+
+    } else if (result.isDenied) {
+      openRegisterModal();
+    }
+
+  });
+}
+
+
+
+async function openRegisterModal() {
+  let needsEmailConfirmation = false;
+
+  const result = await Swal.fire({
+    title: 'Tạo tài khoản EduScan',
+    html: `
+      <div class="text-left space-y-4">
+        <p class="text-sm text-gray-500 text-center mb-5">
+          Đăng ký tài khoản để sử dụng EduScan và lưu trữ lịch sử số hóa học bạ.
+        </p>
+
+        <label class="block text-sm font-semibold text-gray-700">
+          Địa chỉ email
+          <input id="registerEmail" type="email"
+            class="swal2-input"
+            placeholder="example@gmail.com"
+            style="display:block;width:100%;margin:8px 0 0;height:46px;border:1px solid #E5E7EB;border-radius:10px;font-size:14px;box-shadow:none;padding:0 14px;box-sizing:border-box;">
+        </label>
+
+        <label class="block text-sm font-semibold text-gray-700">
+          Mật khẩu
+          <input id="registerPassword" type="password"
+            class="swal2-input"
+            placeholder="Ít nhất 6 ký tự"
+            style="display:block;width:100%;margin:8px 0 0;height:46px;border:1px solid #E5E7EB;border-radius:10px;font-size:14px;box-shadow:none;padding:0 14px;box-sizing:border-box;">
+        </label>
+
+        <label class="block text-sm font-semibold text-gray-700">
+          Xác nhận mật khẩu
+          <input id="confirmPassword" type="password"
+            class="swal2-input"
+            placeholder="Nhập lại mật khẩu"
+            style="display:block;width:100%;margin:8px 0 0;height:46px;border:1px solid #E5E7EB;border-radius:10px;font-size:14px;box-shadow:none;padding:0 14px;box-sizing:border-box;">
+        </label>
+
+        <p class="text-xs text-gray-400 text-center pt-1">
+          Sử dụng email để nhận liên kết xác nhận tài khoản.
+        </p>
+      </div>
+    `,
+
+    showCancelButton: false,
+    showCloseButton: true,
+    confirmButtonText: 'Tạo tài khoản',
+    buttonsStyling: false,
+    customClass: {
+      popup: 'rounded-2xl p-6',
+      title: 'text-xl font-bold text-gray-900',
+      htmlContainer: 'text-gray-600',
+      actions: 'w-full flex flex-col gap-2 mt-5',
+      confirmButton: 'w-full rounded-xl px-5 py-3 text-sm font-semibold text-white bg-[#0071E3] hover:bg-[#0062CC] transition-colors',
+      cancelButton: 'w-full rounded-xl px-5 py-3 text-sm font-medium text-[#0071E3] bg-[#EAF3FF] hover:bg-[#DCEBFF] transition-colors'
+    },
+
+    preConfirm: async () => {
+      const email = $('registerEmail').value.trim();
+      const password = $('registerPassword').value;
+      const confirmPassword = $('confirmPassword').value;
+
+      if (!email || !password || !confirmPassword) {
+        Swal.showValidationMessage('Vui lòng điền đầy đủ thông tin');
+        return false;
+      }
+
+      if (password.length < 6) {
+        Swal.showValidationMessage('Mật khẩu phải có ít nhất 6 ký tự');
+        return false;
+      }
+
+      if (password !== confirmPassword) {
+        Swal.showValidationMessage('Mật khẩu nhập lại không khớp');
+        return false;
+      }
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password
+      });
+
+      if (error) {
+        Swal.showValidationMessage(error.message);
+        return false;
+      }
+
+      needsEmailConfirmation = !data.session;
+      return true;
+    }
+  });
+
+  if (result.isConfirmed) {
+  if (needsEmailConfirmation) {
+    await Swal.fire({
+      icon: 'success',
+      title: 'Đăng ký thành công',
+      text: 'Vui lòng kiểm tra email và nhấn vào liên kết xác nhận trước khi đăng nhập.',
+      confirmButtonText: 'Đã hiểu',
+      confirmButtonColor: '#0071E3'
+    });
+  } else {
+    Toast.fire({
+      icon: 'success',
+      title: 'Tạo tài khoản thành công'
+    });
+  }
+} 
+  else if (result.dismiss === Swal.DismissReason.cancel) {
+    openAuthModal();
+  }
+}
+
+
+async function handleLogout() {
+  if (currentUser && $('scoreTable').rows.length) { clearTimeout(autoSaveTimer); await saveCurrentDocument(); }
+  const {error}=await supabaseClient.auth.signOut();
+  if(error) return Swal.fire('Lỗi đăng xuất',error.message,'error');
+  currentDocId=null; activeBatchIndex=-1; batchResults=[]; resetToInitialState(); updateAuthUI(null); Toast.fire({icon:'info',title:'Đã đăng xuất'});
+}
+function resetToInitialState() {
+  ['inputHoTen','inputLop','inputNamHoc','inputBan'].forEach(id=>$(id).value='');
+  $('scoreTable').replaceChildren(); $('resultContainer').classList.add('hidden'); $('warningContainer').classList.add('hidden'); $('warningList').replaceChildren();
+  $('batchResultsContainer').classList.add('hidden'); $('batchResultsList').replaceChildren();
+  try { zoom.detach('#imagePreview'); } catch(e) {}
+  $('imagePreview').src=''; currentImageFile=null; currentImagePath=null; if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=null;}
+}
+function setSaveStatus(state,message) {
+  const icon=$('saveBadgeIcon');
+  if(state==='saving') icon.className='fa-solid fa-spinner fa-spin text-[#0071E3]';
+  else if(state==='error') icon.className='fa-solid fa-cloud-exclamation text-[#FF3B30]';
+  else icon.className='fa-solid fa-cloud text-[#34C759]';
+  $('saveBadgeText').textContent=message;
+}
+function triggerAutoSave() {
+  if(!currentUser || !$('scoreTable').rows.length) return;
+  setSaveStatus('saving','Đang lưu...'); clearTimeout(autoSaveTimer);
+  autoSaveTimer=setTimeout(()=>saveCurrentDocument(),1200);
+}
+function readTableData() {
+  const table=$('scoreTable');
+  const headerRow=table.querySelector('thead tr');
+  if(!headerRow) return {headers:[],rows:[]};
+  const headers=Array.from(headerRow.querySelectorAll('th')).slice(0,-1).map(th=>{const div=th.querySelector('[contenteditable="true"]');return (div?div.innerText:th.innerText).trim();});
+  const rows=Array.from(table.querySelectorAll('tbody tr')).map(tr=>Array.from(tr.querySelectorAll('td')).slice(0,-1).map(td=>td.innerText.trim()));
+  return {headers,rows};
+}
+async function uploadCurrentImage() {
+  if(currentImagePath) return currentImagePath;
+  if(!currentImageFile) throw new Error('Không tìm thấy ảnh gốc để tải lên Storage.');
+
+  const originalName=currentImageFile.name||'hocba.jpg';
+  const extension=(originalName.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const fileName=`${Date.now()}_${Math.random().toString(36).slice(2)}.${extension}`;
+  const path=`${currentUser.id}/${fileName}`;
+
+  const {error}=await supabaseClient.storage
+    .from('hoc-ba-images')
+    .upload(path,currentImageFile,{
+      upsert:false,
+      contentType:currentImageFile.type||'image/jpeg'
+    });
+
+  if(error) throw error;
+  currentImagePath=path;
+  return path;
+}
+
+
+async function saveCurrentDocument() {
+  if (!currentUser) return null;
+
+  // Nếu đang lưu thì không chạy thêm một lần lưu song song.
+  if (saveInProgress) return saveInProgress;
+
+  const tableData = readTableData();
+  if (!tableData.headers.length) return null;
+
+  // Tạo ID ngay từ đầu để các lần lưu tiếp theo dùng chung ID.
+  if (!currentDocId) {
+    currentDocId = crypto.randomUUID();
+  }
+
+  const userId = currentUser.id;
+  const docId = currentDocId;
+  const batchIndex = activeBatchIndex;
+  const imageFile = currentImageFile;
+
+  const studentInfo = {
+    ho_ten: $('inputHoTen').value.trim(),
+    lop: $('inputLop').value.trim(),
+    nam_hoc: $('inputNamHoc').value.trim(),
+    ban: $('inputBan').value.trim()
+  };
+
+  const warnings = Array.from(
+    $('warningList').children
+  ).map(li => li.textContent);
+
+  saveInProgress = (async () => {
+    try {
+      let imagePath = currentImagePath;
+
+      if (!imagePath) {
+        if (!imageFile) {
+          throw new Error('Không tìm thấy ảnh gốc để tải lên Storage.');
+        }
+
+        const originalName = imageFile.name || 'hocba.jpg';
+        const extension = (
+          originalName.split('.').pop() || 'jpg'
+        ).toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+
+        // Đường dẫn cố định theo ID học bạ để tránh tải ảnh trùng.
+        imagePath = `${userId}/${docId}.${extension}`;
+
+        const { error: uploadError } = await supabaseClient.storage
+          .from('hoc-ba-images')
+          .upload(imagePath, imageFile, {
+            upsert: true,
+            contentType: imageFile.type || 'image/jpeg'
+          });
+
+        if (uploadError) throw uploadError;
+
+        currentImagePath = imagePath;
+      }
+
+      const payload = {
+        id: docId,
+        user_id: userId,
+        image_path: imagePath,
+        student_info: studentInfo,
+        table_data: tableData,
+        warnings: warnings
+      };
+
+      // Dùng upsert để cùng một ID chỉ cập nhật, không tạo bản ghi mới.
+      const { data, error } = await supabaseClient
+        .from('ocr_history')
+        .upsert(payload, { onConflict: 'id' })
+        .select('id')
+        .single();
+
+      if (error) throw error;
+
+      currentDocId = data.id;
+
+      if (
+        batchIndex >= 0 &&
+        batchResults[batchIndex]
+      ) {
+        batchResults[batchIndex].docId = data.id;
+        batchResults[batchIndex].imagePath = imagePath;
+      }
+
+      setSaveStatus('saved', 'Đã lưu lên đám mây');
+
+      return data.id;
+
+    } catch (err) {
+      console.error('Lỗi lưu học bạ:', err);
+
+      setSaveStatus('error', 'Lỗi lưu');
+
+      Toast.fire({
+        icon: 'error',
+        title: 'Không lưu được dữ liệu: ' +
+          (err.message || 'Lỗi không xác định')
+      });
+
+      return null;
+    }
+  })();
+
+  try {
+    return await saveInProgress;
+  } finally {
+    saveInProgress = null;
+  }
+}
+
+async function saveBeforeSwitch() {
+  clearTimeout(autoSaveTimer);
+
+  if (!$('scoreTable').querySelector('thead tr')) {
+    return true;
+  }
+
+  const savedId = await saveCurrentDocument();
+
+  if (!savedId) return false;
+
+  if (
+    activeBatchIndex >= 0 &&
+    batchResults[activeBatchIndex]
+  ) {
+    batchResults[activeBatchIndex].docId = savedId;
+    batchResults[activeBatchIndex].imagePath = currentImagePath;
+  }
+
+  return true;
+}
+const dropzone=$('dropzone'),fileInput=$('fileInput');
+
+
+
+
+//dropzone.addEventListener('click',e=>{if(e.target!==fileInput)fileInput.click();});
+
+let cameraCapturedFiles = [];
+
+dropzone.addEventListener('click', e => {
+  if (e.target === fileInput) return;
+
+  const isMobile =
+    window.matchMedia('(pointer: coarse)').matches ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  if (isMobile) {
+    $('cameraInput').click();
+  } else {
+    fileInput.click();
+  }
+});
+
+
+
+fileInput.addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);fileInput.value='';if(files.length>1)await handleFiles(files);else if(files.length===1)await handleFile(files[0]);});
+
+$('cameraInput').addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+
+  if (!file) return;
+
+  const issue = validateFiles([file]);
+
+  if (issue) {
+    await Swal.fire({
+      icon: 'warning',
+      title: 'Ảnh không hợp lệ',
+      text: issue
+    });
+    return;
+  }
+
+  cameraCapturedFiles.push(file);
+
+  const result = await Swal.fire({
+    icon: 'success',
+    title: `Đã chụp ${cameraCapturedFiles.length} ảnh`,
+    text: 'Bạn muốn chụp thêm hay bắt đầu nhận diện?',
+    showDenyButton: true,
+    showCancelButton: true,
+    confirmButtonText: 'Chụp tiếp',
+    denyButtonText: 'Hoàn tất',
+    cancelButtonText: 'Hủy'
+  });
+
+  if (result.isConfirmed) {
+    $('cameraInput').click();
+  } else if (result.isDenied) {
+    const files = [...cameraCapturedFiles];
+    cameraCapturedFiles = [];
+    await handleFiles(files);
+  } else {
+    cameraCapturedFiles = [];
+  }
+});
+
+
+['dragenter','dragover','dragleave','drop'].forEach(name=>dropzone.addEventListener(name,e=>{e.preventDefault();e.stopPropagation();}));
+['dragenter','dragover'].forEach(name=>dropzone.addEventListener(name,()=>dropzone.classList.add('border-[#0071E3]','bg-[#F5F5F7]')));
+['dragleave','drop'].forEach(name=>dropzone.addEventListener(name,()=>dropzone.classList.remove('border-[#0071E3]','bg-[#F5F5F7]')));
+dropzone.addEventListener('drop',async e=>{const files=Array.from(e.dataTransfer?.files||[]).filter(f=>f.type.startsWith('image/'));if(files.length>1)await handleFiles(files);else if(files.length===1)await handleFile(files[0]);});
+function startLoadingStatus(count=1){$('loading').classList.remove('hidden');let i=0;$('loadingText').innerHTML=`<i class="fa-solid fa-spinner fa-spin mr-2"></i>${count>1?`Đang xử lý ${count} ảnh học bạ...`:loadingSteps[0]}`;clearInterval(loadingInterval);if(count===1)loadingInterval=setInterval(()=>{i=(i+1)%loadingSteps.length;$('loadingText').innerHTML=`<i class="fa-solid fa-spinner fa-spin mr-2"></i>${loadingSteps[i]}`;},2200);}
+function stopLoadingStatus() {clearInterval(loadingInterval);loadingInterval=null;$('loading').classList.add('hidden');}
+function validateFiles(files) {
+  if(!files.length) return 'Chưa chọn ảnh nào.';
+  const invalid=files.find(f=>!f.type.startsWith('image/'));if(invalid)return `File “${invalid.name}” không phải ảnh.`;
+  const oversized=files.find(f=>f.size>15*1024*1024);if(oversized)return `Ảnh “${oversized.name}” vượt quá 15 MB.`;
+  return null;
+}
+async function requireLogin(){if(currentUser)return true;const r=await Swal.fire({icon:'warning',title:'Yêu cầu đăng nhập',text:'Bạn cần đăng nhập trước khi xử lý học bạ.',showCancelButton:true,confirmButtonText:'Đăng nhập ngay',cancelButtonText:'Đóng',confirmButtonColor:'#0071E3'});if(r.isConfirmed)openAuthModal();return false;}
+function setPreview(file) {
+  if(currentObjectUrl)URL.revokeObjectURL(currentObjectUrl);
+  currentObjectUrl=URL.createObjectURL(file);$('imagePreview').src=currentObjectUrl;
+  try{zoom.detach('#imagePreview');zoom.attach('#imagePreview');}catch(e){}
+}
+function showWarnings(warnings=[]) {
+  const list=$('warningList');list.replaceChildren();
+  warnings.forEach(w=>{const li=document.createElement('li');li.textContent=String(w);list.appendChild(li);});
+  $('warningContainer').classList.toggle('hidden',warnings.length===0);
+}
+function fillStudentForm(data,file) {
+  const info=data.student_info||{};
+  $('inputHoTen').value=info.ho_ten||'';$('inputLop').value=info.lop||'';$('inputNamHoc').value=info.nam_hoc||'';$('inputBan').value=info.ban||'';
+  showWarnings(Array.isArray(data.warnings)?data.warnings:[]);renderTable(data.table_data||{headers:[],rows:[]});
+  if(file){currentImageFile=file;setPreview(file);}
+  $('resultContainer').classList.remove('hidden');
+}
+async function handleFile(file) {
+  if(!file)return;if(!await requireLogin())return;
+  const issue=validateFiles([file]);if(issue)return Swal.fire({icon:'warning',title:'Không thể tải ảnh',text:issue,confirmButtonColor:'#0071E3'});
+  await saveBeforeSwitch();activeBatchIndex=-1;currentDocId=null;currentImagePath=null;currentImageFile=null;
+  $('batchResultsContainer').classList.add('hidden');$('resultContainer').classList.add('hidden');setPreview(file);startLoadingStatus(1);
+  const fd=new FormData();fd.append('file',file);
+  try {
+    const response=await fetch('/api/process',{method:'POST',body:fd});if(!response.ok)throw new Error(response.status===500?'Máy chủ không đọc được ảnh. Hãy thử ảnh rõ hơn.':`Lỗi HTTP ${response.status}`);
+    const data=await response.json();if(!data.success)throw new Error(data.message||'Không nhận diện được ảnh.');
+    fillStudentForm(data,file);triggerAutoSave();Toast.fire({icon:'success',title:'Đã nhận diện xong. Hãy kiểm tra lại thông tin.'});
+    if(data.warnings?.length)Toast.fire({icon:'warning',title:'Có nội dung OCR cần kiểm tra'});
+  } catch(err){console.error(err);Swal.fire({icon:'error',title:'Lỗi xử lý ảnh',text:err.message||'Không thể kết nối máy chủ.',confirmButtonColor:'#0071E3'});}
+  finally{stopLoadingStatus();}
+}
+function isSuccessfulItem(item){return !!(item && item.success && item.result && (item.result.student_info || item.result.table_data));}
+async function handleFiles(files) {
+  if(!files.length)return;if(!await requireLogin())return;
+  const issue=validateFiles(files);if(issue)return Swal.fire({icon:'warning',title:'Không thể tải ảnh',text:issue,confirmButtonColor:'#0071E3'});
+  const saved = await saveBeforeSwitch();
+  if (!saved) return;
+
+  activeBatchIndex = -1;
+  currentDocId = null;
+  currentImagePath = null;
+  currentImageFile = null;
+  batchResults = [];
+
+  // Xóa dữ liệu học sinh trước đó.
+  $('scoreTable').replaceChildren();
+  $('warningList').replaceChildren();
+  $('warningContainer').classList.add('hidden');
+
+  ['inputHoTen', 'inputLop', 'inputNamHoc', 'inputBan']
+    .forEach(id => $(id).value = '');
+  $('batchResultsContainer').classList.remove('hidden');$('batchResultsList').replaceChildren();$('batchSummary').textContent='Đang xử lý...';$('resultContainer').classList.add('hidden');startLoadingStatus(files.length);
+  const fd=new FormData();files.forEach(file=>fd.append('files',file));
+  try {
+    const response=await fetch('/api/process-batch',{method:'POST',body:fd});if(!response.ok)throw new Error(`Lỗi HTTP ${response.status}`);
+    const data=await response.json();if(!Array.isArray(data.results))throw new Error('API không trả về danh sách kết quả hợp lệ.');
+    batchResults=data.results.map((item,index)=>({...item,file:files.find(f=>f.name===item.filename)||files[index],docId:null,imagePath:null}));
+    renderBatchResults();const successfulIndex=batchResults.findIndex(isSuccessfulItem);
+    Toast.fire({icon:successfulIndex>=0?'success':'warning',title:`Hoàn tất: ${batchResults.filter(isSuccessfulItem).length}/${batchResults.length} ảnh thành công`});
+    if(successfulIndex>=0)await selectBatchResult(successfulIndex);
+    else await Swal.fire({icon:'error',title:'Không xử lý được ảnh nào',text:'Hãy kiểm tra danh sách lỗi và thử lại.'});
+  } catch(err){console.error('Batch OCR error:',err);Swal.fire({icon:'error',title:'Lỗi xử lý nhiều ảnh',text:err.message||'Không thể kết nối máy chủ.',confirmButtonColor:'#0071E3'});}
+  finally{stopLoadingStatus();}
+}
+
+function renderBatchResults() {
+  const list = $('batchResultsList');
+  list.replaceChildren();
+
+  const successCount = batchResults.filter(isSuccessfulItem).length;
+  $('batchSummary').textContent =
+    `${successCount}/${batchResults.length} ảnh thành công`;
+
+  batchResults.forEach((item, index) => {
+    const ok = isSuccessfulItem(item);
+    const info = item.result?.student_info || {};
+
+    // Không dùng tên file hoặc chuỗi mã dài làm tên hiển thị.
+    const rawName = String(info.ho_ten || '').trim();
+    const looksLikeFilename =
+      /\.(jpg|jpeg|png|webp|heic|pdf)$/i.test(rawName);
+    const looksLikeId =
+      /^[a-f0-9-]{24,}$/i.test(rawName) ||
+      /^[a-z0-9_-]{32,}$/i.test(rawName);
+
+    const name =
+      rawName && !looksLikeFilename && !looksLikeId && rawName.length <= 80
+        ? rawName
+        : `Học sinh ${String(index + 1).padStart(2, '0')}`;
+
+    const active = index === activeBatchIndex;
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = [
+      'w-full min-w-0 flex items-center gap-3 p-4 rounded-2xl border',
+      'text-left transition-all duration-200',
+      'focus:outline-none focus:ring-4 focus:ring-blue-100',
+      active
+        ? 'border-[#0071E3] bg-blue-50 shadow-sm'
+        : 'border-[#E5E5EA] bg-white hover:border-[#0071E3] hover:shadow-sm'
+    ].join(' ');
+
+    const avatar = document.createElement('div');
+    avatar.className = [
+      'w-11 h-11 rounded-xl shrink-0 flex items-center justify-center',
+      ok ? 'bg-blue-100 text-[#0071E3]' : 'bg-red-100 text-red-600'
+    ].join(' ');
+    avatar.innerHTML = ok
+      ? '<i class="fa-solid fa-user-graduate text-lg"></i>'
+      : '<i class="fa-solid fa-triangle-exclamation text-lg"></i>';
+
+    const content = document.createElement('div');
+    content.className = 'flex-1 min-w-0';
+
+    const title = document.createElement('div');
+    title.className = 'font-semibold text-sm text-[#1D1D1F] truncate';
+    title.textContent = name;
+
+    const subtitle = document.createElement('div');
+    subtitle.className = 'text-xs text-[#86868B] mt-1 truncate';
+
+    subtitle.textContent = ok
+      ? [
+          info.lop ? `Lớp ${info.lop}` : '',
+          info.nam_hoc || 'Đã nhận diện học bạ'
+        ].filter(Boolean).join(' · ')
+      : 'Ảnh chưa xử lý thành công';
+
+    content.append(title, subtitle);
+
+    const status = document.createElement('span');
+    status.className = [
+      'shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-full',
+      ok
+        ? 'bg-green-50 text-green-700'
+        : 'bg-red-50 text-red-600'
+    ].join(' ');
+    status.textContent = ok ? 'Thành công' : 'Thất bại';
+
+    card.append(avatar, content, status);
+
+    card.addEventListener('click', () => {
+      if (ok) {
+        selectBatchResult(index);
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Ảnh xử lý thất bại',
+          text:
+            item.result?.message ||
+            item.message ||
+            'Hãy thử lại với ảnh rõ hơn.'
         });
+      }
+    });
 
-        const zoom = mediumZoom('#imagePreview', { margin: 40, background: 'rgba(0, 0, 0, 0.4)' });
+    list.appendChild(card);
+  });
+}
 
-        // KIỂM TRA ĐĂNG NHẬP KHI TẢI TRANG
-        window.addEventListener('DOMContentLoaded', async () => {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            updateAuthUI(session?.user || null);
-            
-            supabaseClient.auth.onAuthStateChange((_event, session) => {
-                updateAuthUI(session?.user || null);
-            });
-        });
+function selectBatchResult(index) {
+  const task = batchSwitchQueue.then(
+    () => selectBatchResultNow(index)
+  );
 
-        function updateAuthUI(user) {
-            currentUser = user;
-            const loginBtn = document.getElementById('loginBtn');
-            const userInfo = document.getElementById('userInfo');
-            const saveBadge = document.getElementById('saveBadge');
+  batchSwitchQueue = task.catch(err => {
+    console.error('Lỗi chuyển học sinh:', err);
+  });
 
-            if (user) {
-                loginBtn.classList.add('hidden');
-                userInfo.classList.remove('hidden');
-                saveBadge.classList.remove('hidden');
-                document.getElementById('userEmail').innerText = user.email.split('@')[0];
-                document.getElementById('userAvatar').innerText = user.email.charAt(0).toUpperCase();
-            } else {
-                loginBtn.classList.remove('hidden');
-                userInfo.classList.add('hidden');
-                saveBadge.classList.add('hidden');
-            }
-        }
+  return task;
+}
 
-        // ==========================================
-        // GIAO DIỆN ĐĂNG NHẬP MỚI ĐẸP & CHUYÊN NGHIỆP
-        // ==========================================
-        function openAuthModal() {
-            Swal.fire({
-                html: `
-                    <div class="mt-2 text-left">
-                        <div class="mb-6 text-center">
-                            <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#0071E3]/10 text-[#0071E3] mb-4">
-                                <i class="fa-solid fa-lock text-2xl"></i>
-                            </div>
-                            <h3 class="text-xl font-bold text-gray-900 tracking-tight">Chào mừng bạn</h3>
-                            <p class="text-[13px] text-gray-500 mt-1">Đăng nhập để quản lý và số hóa học bạ</p>
-                        </div>
-                        
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-[13px] font-medium text-gray-700 mb-1.5">Địa chỉ Email</label>
-                                <div class="relative">
-                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                                        <i class="fa-regular fa-envelope text-gray-400"></i>
-                                    </div>
-                                    <input type="email" id="authEmail" class="w-full pl-10 pr-4 py-3 bg-[#F5F5F7] border border-transparent rounded-xl text-[14px] outline-none focus:bg-white focus:border-[#0071E3] focus:ring-4 focus:ring-[#0071E3]/10 transition-all" placeholder="name@example.com">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-[13px] font-medium text-gray-700 mb-1.5">Mật khẩu</label>
-                                <div class="relative">
-                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                                        <i class="fa-solid fa-key text-gray-400"></i>
-                                    </div>
-                                    <input type="password" id="authPassword" class="w-full pl-10 pr-4 py-3 bg-[#F5F5F7] border border-transparent rounded-xl text-[14px] outline-none focus:bg-white focus:border-[#0071E3] focus:ring-4 focus:ring-[#0071E3]/10 transition-all" placeholder="••••••••">
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="mt-8 flex flex-col gap-3">
-                            <button id="btnLoginAction" class="w-full bg-[#0071E3] text-white py-3 rounded-xl text-[14.5px] font-semibold hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-sm">
-                                Đăng nhập hệ thống
-                            </button>
-                            <div class="relative flex items-center py-2">
-                                <div class="flex-grow border-t border-gray-200"></div>
-                                <span class="flex-shrink-0 mx-4 text-gray-400 text-[12px] uppercase tracking-wider font-semibold">hoặc</span>
-                                <div class="flex-grow border-t border-gray-200"></div>
-                            </div>
-                            <button id="btnRegisterAction" class="w-full bg-white border border-[#E5E5EA] text-[#1D1D1F] py-3 rounded-xl text-[14.5px] font-semibold hover:bg-[#F5F5F7] active:scale-[0.98] transition-all">
-                                Tạo tài khoản mới
-                            </button>
-                        </div>
-                    </div>
-                `,
-                showConfirmButton: false,
-                showCloseButton: true,
-                width: '400px',
-                padding: '2rem',
-                didOpen: () => {
-                    // Xử lý nút Đăng nhập
-                    document.getElementById('btnLoginAction').addEventListener('click', async () => {
-                        const email = document.getElementById('authEmail').value;
-                        const password = document.getElementById('authPassword').value;
-                        if (!email || !password) return Swal.showValidationMessage('Vui lòng nhập đủ Email và Mật khẩu');
-                        
-                        Swal.showLoading();
-                        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-                        if (error) {
-                            Swal.hideLoading();
-                            Swal.showValidationMessage('Sai thông tin hoặc tài khoản chưa tồn tại!');
-                        } else {
-                            Swal.close();
-                            Toast.fire({ icon: 'success', title: 'Đăng nhập thành công!' });
-                        }
-                    });
+async function selectBatchResultNow(index) {
+  const item = batchResults[index];
 
-                    // Xử lý nút Đăng ký
-                    document.getElementById('btnRegisterAction').addEventListener('click', async () => {
-                        const email = document.getElementById('authEmail').value;
-                        const password = document.getElementById('authPassword').value;
-                        if (!email || !password) return Swal.showValidationMessage('Vui lòng nhập đủ thông tin để đăng ký');
-                        if (password.length < 6) return Swal.showValidationMessage('Mật khẩu phải từ 6 ký tự trở lên');
+  if (!isSuccessfulItem(item)) return;
 
-                        Swal.showLoading();
-                        const { error } = await supabaseClient.auth.signUp({ email, password });
-                        if (error) {
-                            Swal.hideLoading();
-                            Swal.showValidationMessage(error.message);
-                        } else {
-                            Swal.close();
-                            Toast.fire({ icon: 'success', title: 'Đăng ký thành công! Đã tự động đăng nhập.' });
-                        }
-                    });
-                }
-            });
-        }
+  // Đã mở học sinh này thì không xử lý lại.
+  if (activeBatchIndex === index) return;
 
-        // ==========================================
-        // HÀM RESET GIAO DIỆN & ĐĂNG XUẤT
-        // ==========================================
-        function resetToInitialState() {
-            // Làm sạch Form thông tin
-            document.getElementById('inputHoTen').value = '';
-            document.getElementById('inputLop').value = '';
-            document.getElementById('inputNamHoc').value = '';
-            document.getElementById('inputBan').value = '';
-            
-            // Xóa bảng điểm
-            const table = document.getElementById('scoreTable');
-            if (table) table.innerHTML = '';
+  // Lưu học sinh hiện tại trước khi chuyển.
+  if (activeBatchIndex >= 0) {
+    const saved = await saveBeforeSwitch();
 
-            // Xóa ảnh
-            const imgPreview = document.getElementById('imagePreview');
-            if (imgPreview) imgPreview.src = '';
-            
-            // Ẩn khung kết quả
-            document.getElementById('resultContainer').classList.add('hidden');
-            
-            // Reset cảnh báo
-            document.getElementById('warningContainer').classList.add('hidden');
-            document.getElementById('warningList').innerHTML = '';
-        }
+    if (!saved) return;
+  }
 
-        async function handleLogout() {
-            await supabaseClient.auth.signOut();
-            currentDocId = null;
-            currentUser = null;
-            
-            // Trả về giao diện trống rỗng ban đầu
-            resetToInitialState();
-            updateAuthUI(null);
-            
-            Toast.fire({ icon: 'info', title: 'Đã đăng xuất thành công.' });
-        }
+  activeBatchIndex = index;
+  currentDocId = item.docId || null;
+  currentImagePath = item.imagePath || null;
+  currentImageFile = item.file || null;
 
-        // ==========================================
-        // CƠ CHẾ TỰ ĐỘNG LƯU
-        // ==========================================
-        function triggerAutoSave() {
-            if (!currentUser) return; // Chưa đăng nhập thì không lưu
-            document.getElementById('saveBadgeIcon').className = "fa-solid fa-spinner fa-spin text-[#0071E3]";
-            document.getElementById('saveBadgeText').innerText = "Đang lưu...";
-            
-            clearTimeout(autoSaveTimer);
-            autoSaveTimer = setTimeout(async () => {
-                await saveCurrentDocument();
-            }, 1500); // Đợi gõ xong 1.5s mới lưu để đỡ lag
-        }
+  fillStudentForm(item.result, item.file);
 
-        async function saveCurrentDocument() {
-            const table = document.getElementById('scoreTable');
-            if (!table || table.rows.length === 0) return;
+  renderBatchResults();
 
-            const headers = Array.from(table.querySelectorAll('thead th')).slice(0, -1).map(th => {
-                const div = th.querySelector('div[contenteditable]');
-                return div ? div.innerText.trim() : th.innerText.trim();
-            });
-            
-            const rows = [];
-            table.querySelectorAll('tbody tr').forEach(tr => {
-                rows.push(Array.from(tr.querySelectorAll('td')).slice(0, -1).map(td => td.innerText.trim()));
-            });
+  triggerAutoSave();
+}
+async function clearBatchResults() {
+  clearTimeout(autoSaveTimer);
 
-            const payload = {
-                user_id: currentUser.id,
-                student_info: {
-                    ho_ten: document.getElementById('inputHoTen').value,
-                    lop: document.getElementById('inputLop').value,
-                    nam_hoc: document.getElementById('inputNamHoc').value,
-                    ban: document.getElementById('inputBan').value
-                },
-                table_data: { headers: headers, rows: rows },
-                updated_at: new Date().toISOString()
-            };
+  const saved = await saveBeforeSwitch();
+  if (!saved) return;
 
-            try {
-                if (currentDocId) {
-                    await supabaseClient.from('documents').update(payload).eq('id', currentDocId);
-                } else {
-                    const { data } = await supabaseClient.from('documents').insert([payload]).select();
-                    if (data && data.length > 0) currentDocId = data[0].id;
-                }
-                document.getElementById('saveBadgeIcon').className = "fa-solid fa-cloud-check text-[#34C759]";
-                document.getElementById('saveBadgeText').innerText = "Đã lưu nháp";
-            } catch (err) {
-                document.getElementById('saveBadgeIcon').className = "fa-solid fa-cloud-exclamation text-[#FF3B30]";
-                document.getElementById('saveBadgeText').innerText = "Lỗi lưu";
-            }
-        }
+  batchResults = [];
+  activeBatchIndex = -1;
 
-        // ==========================================
-        // XỬ LÝ ẢNH & UPLOAD API
-        // ==========================================
-        const dropzone = document.getElementById('dropzone');
-        const fileInput = document.getElementById('fileInput');
-        let loadingInterval;
-        const loadingSteps = [
-            "Đang kiểm tra chất lượng & căn chỉnh góc ảnh...",
-            "Đang định vị vùng chứa bảng điểm và thông tin...",
-            "Đang bóc tách từng dòng chữ & nhận diện điểm số...",
-            "Đang rà soát toàn diện lỗi khuyết điểm, mờ nhòe...",
-            "Sắp hoàn tất, đang tổng hợp dữ liệu ra bảng..."
-        ];
+  $('batchResultsContainer').classList.add('hidden');
+  $('batchResultsList').replaceChildren();
+}
+function renderTable(tableData) {
+  const table=$('scoreTable');table.replaceChildren();if(!tableData||!Array.isArray(tableData.headers)||!tableData.headers.length)return;
+  const thead=document.createElement('thead');thead.className='bg-white/80 text-[#86868B] text-[11px] font-semibold uppercase tracking-widest sticky top-0 z-10 shadow-sm';const headRow=document.createElement('tr');
+  tableData.headers.forEach((header,index)=>{const th=document.createElement('th');th.className='px-3 py-3 font-semibold relative group min-w-[90px]';if(index===0){th.className='px-5 py-3 font-semibold min-w-[120px]';th.textContent=String(header??'').trim().toUpperCase();}else{const div=document.createElement('div');div.contentEditable='true';div.className='editable-header rounded px-2 py-1 pr-6 transition-colors';div.textContent=String(header??'').trim().toUpperCase();div.addEventListener('input',triggerAutoSave);const del=document.createElement('button');del.className='absolute top-1/2 -translate-y-1/2 right-1 text-[#FF3B30] p-1.5 opacity-0 group-hover:opacity-100';del.title='Xóa cột';del.innerHTML='<i class="fa-solid fa-circle-xmark"></i>';del.onclick=()=>deleteColumn(del);th.append(div,del);}headRow.appendChild(th);});
+  const deleteTh=document.createElement('th');deleteTh.className='px-3 py-3 text-center w-12';deleteTh.textContent='Xóa';headRow.appendChild(deleteTh);thead.appendChild(headRow);
+  const tbody=document.createElement('tbody');tbody.className='divide-y divide-[#F5F5F7] text-[#1D1D1F]';const scoreRegex=/^(10(\.0)?|[0-9](\.\d)?|[ĐđDdCcMm]|CĐ|cđ)?$/;
+  (Array.isArray(tableData.rows)?tableData.rows:[]).forEach(row=>{const tr=document.createElement('tr');tr.className='hover:bg-[#F5F5F7]/70 group';(Array.isArray(row)?row:[]).forEach((cell,index)=>{const td=document.createElement('td');td.contentEditable='true';td.className='px-5 py-3 outline-none focus:bg-white focus:shadow-[inset_0_0_0_2px_#0071E3]';const value=cell==null||String(cell)==='nan'?'':String(cell);td.textContent=value;if(index>0&&value&&!scoreRegex.test(value))td.classList.add('highlight-error');td.addEventListener('input',triggerAutoSave);tr.appendChild(td);});const td=document.createElement('td');td.className='px-3 py-3 text-center';const btn=document.createElement('button');btn.className='text-[#FF3B30] p-2 opacity-0 group-hover:opacity-100';btn.innerHTML='<i class="fa-solid fa-trash-can"></i>';btn.title='Xóa dòng';btn.onclick=()=>deleteRow(btn);td.appendChild(btn);tr.appendChild(td);tbody.appendChild(tr);});
+  table.append(thead,tbody);
+}
+function addColumn(){const table=$('scoreTable'),head=table.querySelector('thead tr'),rows=table.querySelectorAll('tbody tr');if(!head)return Toast.fire({icon:'warning',title:'Vui lòng tải học bạ trước'});const th=document.createElement('th');th.className='px-3 py-3 min-w-[90px] relative group';const div=document.createElement('div');div.contentEditable='true';div.className='editable-header rounded px-2 py-1 pr-6 text-[#0071E3]';div.textContent='CỘT MỚI';div.addEventListener('input',triggerAutoSave);const btn=document.createElement('button');btn.className='absolute right-1 top-2 text-red-500';btn.innerHTML='<i class="fa-solid fa-circle-xmark"></i>';btn.onclick=()=>deleteColumn(btn);th.append(div,btn);head.insertBefore(th,head.lastElementChild);rows.forEach(row=>{const td=document.createElement('td');td.contentEditable='true';td.className='px-5 py-3 bg-blue-50/50';td.addEventListener('input',triggerAutoSave);row.insertBefore(td,row.lastElementChild);});triggerAutoSave();}
+function deleteColumn(btn){Swal.fire({title:'Xóa cột này?',icon:'warning',showCancelButton:true,confirmButtonColor:'#FF3B30',confirmButtonText:'Xóa',cancelButtonText:'Hủy'}).then(r=>{if(!r.isConfirmed)return;const th=btn.closest('th'),index=Array.from(th.parentElement.children).indexOf(th);th.remove();$('scoreTable').querySelectorAll('tbody tr').forEach(row=>row.children[index]?.remove());triggerAutoSave();});}
+function addRow(){const tbody=$('scoreTable').querySelector('tbody'),head=$('scoreTable').querySelector('thead tr');if(!tbody||!head)return Toast.fire({icon:'warning',title:'Vui lòng tải học bạ trước'});const tr=document.createElement('tr');tr.className='hover:bg-[#F5F5F7]/70 group';for(let i=0;i<head.children.length-1;i++){const td=document.createElement('td');td.contentEditable='true';td.className='px-5 py-3 outline-none focus:bg-white';td.addEventListener('input',triggerAutoSave);tr.appendChild(td);}const td=document.createElement('td');td.className='px-3 py-3 text-center';const btn=document.createElement('button');btn.className='text-red-500';btn.innerHTML='<i class="fa-solid fa-trash-can"></i>';btn.onclick=()=>deleteRow(btn);td.appendChild(btn);tr.appendChild(td);tbody.appendChild(tr);triggerAutoSave();}
+function deleteRow(btn){Swal.fire({title:'Xóa dòng này?',icon:'warning',showCancelButton:true,confirmButtonColor:'#FF3B30',confirmButtonText:'Xóa',cancelButtonText:'Hủy'}).then(r=>{if(r.isConfirmed){btn.closest('tr').remove();triggerAutoSave();}});}
+function exportToExcel(){const data=readTableData();if(!data.headers.length)return Toast.fire({icon:'warning',title:'Không có bảng điểm để xuất'});const rows=[data.headers,...data.rows];const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'BangDiem');const name=($('inputHoTen').value.trim()||'HocSinh').replace(/[^\p{L}\p{N}_-]+/gu,'_');XLSX.writeFile(wb,`BangDiem_${name}.xlsx`);}
+function exportBatchToExcel(){const valid=batchResults.filter(isSuccessfulItem);if(!valid.length)return Toast.fire({icon:'warning',title:'Không có kết quả để xuất'});const wb=XLSX.utils.book_new();valid.forEach((item,index)=>{const info=item.result.student_info||{},td=item.result.table_data||{},headers=Array.isArray(td.headers)?td.headers:[],rows=Array.isArray(td.rows)?td.rows:[];const aoa=[['Họ và tên',info.ho_ten||''],['Lớp',info.lop||''],['Năm học',info.nam_hoc||''],['Ban / Chuyên',info.ban||''],[],headers,...rows];let sheet=(info.ho_ten||item.filename||`HocSinh${index+1}`).replace(/[\\/?*\[\]:]/g,' ').slice(0,31)||`HocSinh${index+1}`;let base=sheet,n=2;while(wb.SheetNames.includes(sheet))sheet=(base.slice(0,27)+`_${n++}`).slice(0,31);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),sheet);});XLSX.writeFile(wb,'EduScan_TatCaHocBa.xlsx');}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function openHistoryModal(){
+  if(!currentUser)return Swal.fire('Lỗi','Vui lòng đăng nhập để xem lịch sử','warning');
+  Swal.fire({title:'Đang tải lịch sử...',didOpen:()=>Swal.showLoading()});
 
-        function startLoadingStatus() {
-            const loadingText = document.getElementById('loadingText');
-            if (!loadingText) return;
-            let stepIndex = 0;
-            loadingText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>${loadingSteps[0]}`;
-            clearInterval(loadingInterval);
-            loadingInterval = setInterval(() => {
-                stepIndex = (stepIndex + 1) % loadingSteps.length;
-                loadingText.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>${loadingSteps[stepIndex]}`;
-            }, 2200);
-        }
+  const {data,error}=await supabaseClient.from('ocr_history')
+    .select('id,student_info,created_at')
+    .eq('user_id',currentUser.id)
+    .order('created_at',{ascending:false});
 
-        function stopLoadingStatus() { if (loadingInterval) clearInterval(loadingInterval); }
+  if(error)return Swal.fire('Lỗi tải dữ liệu',error.message,'error');
+  if(!data?.length)return Swal.fire('Chưa có dữ liệu','Bạn chưa lưu học bạ nào.','info');
 
-        dropzone.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, preventDefaults, false));
-        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
-        ['dragenter', 'dragover'].forEach(eventName => dropzone.addEventListener(eventName, () => dropzone.classList.add('border-[#0071E3]', 'bg-[#F5F5F7]'), false));
-        ['dragleave', 'drop'].forEach(eventName => dropzone.addEventListener(eventName, () => dropzone.classList.remove('border-[#0071E3]', 'bg-[#F5F5F7]'), false));
-        dropzone.addEventListener('drop', (e) => { if(e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]); }, false);
+  const html='<div class="space-y-3 text-left max-h-[60vh] overflow-y-auto mt-4 px-1">'+
+    data.map(doc=>`<button class="w-full p-3.5 border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-[#0071E3] text-left flex justify-between items-center gap-3" onclick="loadDocument('${escapeHtml(doc.id)}')"><span class="min-w-0"><span class="block font-semibold text-sm">${escapeHtml(doc.student_info?.ho_ten||'Học bạ chưa có tên')}</span><span class="block text-xs text-gray-500 mt-1">Lớp: ${escapeHtml(doc.student_info?.lop||'--')} · ${escapeHtml(new Date(doc.created_at).toLocaleString('vi-VN'))}</span></span><i class="fa-solid fa-chevron-right text-gray-300"></i></button>`).join('')+
+    '</div>';
 
-        async function handleFile(file) {
-            // KIỂM TRA ĐĂNG NHẬP TRƯỚC KHI CHO PHÉP UPLOAD
-            if (!currentUser) {
-                return Swal.fire({
-                    icon: 'warning',
-                    title: 'Yêu cầu đăng nhập',
-                    text: 'Bạn cần đăng nhập tài khoản để tải lên và phân tích học bạ!',
-                    confirmButtonText: 'Đăng nhập ngay',
-                    confirmButtonColor: '#0071E3'
-                }).then((result) => {
-                    if (result.isConfirmed) openAuthModal();
-                });
-            }
+  Swal.fire({title:'Học bạ đã lưu',html,showConfirmButton:false,showCloseButton:true,width:'520px'});
+}
+async function loadDocument(id){
+  if(!currentUser)return Swal.fire('Lỗi','Vui lòng đăng nhập','warning');
+  clearTimeout(autoSaveTimer);
+  Swal.fire({title:'Đang mở...',didOpen:()=>Swal.showLoading()});
 
-            if (!file) return;
-            if (!file.type.startsWith('image/')) {
-                return Swal.fire({ icon: 'warning', title: 'File không đúng định dạng', text: 'Hệ thống chỉ xử lý được file ảnh (JPG, PNG, JPEG).', confirmButtonColor: '#0071E3'});
-            }
-            if (file.size > 15 * 1024 * 1024) {
-                return Swal.fire({ icon: 'warning', title: 'Dung lượng ảnh quá lớn', text: 'Ảnh tải lên vượt quá 15MB.', confirmButtonColor: '#0071E3'});
-            }
+  const {data,error}=await supabaseClient.from('ocr_history')
+    .select('*')
+    .eq('id',id)
+    .eq('user_id',currentUser.id)
+    .single();
 
-            currentDocId = null; // Reset id khi tải ảnh mới
-            document.getElementById('imagePreview').src = URL.createObjectURL(file);
-            zoom.detach(); zoom.attach('#imagePreview');
-            document.getElementById('loading').classList.remove('hidden');
-            document.getElementById('resultContainer').classList.add('hidden');
-            startLoadingStatus();
+  if(error||!data){
+    return Swal.fire('Lỗi','Không thể mở dữ liệu này: '+(error?.message||''),'error');
+  }
 
-            const formData = new FormData(); formData.append('file', file);
-            try {
-                const response = await fetch('/api/process', { method: 'POST', body: formData });
-                stopLoadingStatus();
-                if (!response.ok) throw new Error(response.status === 500 ? 'Không thể đọc, Vui lòng tải ảnh khác!' : 'Lỗi HTTP ' + response.status);
+  const {data:signedData,error:imageError}=await supabaseClient.storage
+    .from('hoc-ba-images')
+    .createSignedUrl(data.image_path,3600);
 
-                const data = await response.json();
-                document.getElementById('loading').classList.add('hidden');
-                
-                if (!data.success) return Swal.fire({ icon: 'warning', title: 'Không thể nhận diện', text: data.message || 'Lỗi đọc ảnh', confirmButtonColor: '#0071E3' });
-                
-                Toast.fire({ icon: 'success', title: 'Đã nhận diện xong! Hãy kiểm tra lại thông tin bên dưới.' });
-                document.getElementById('resultContainer').classList.remove('hidden');
-                
-                document.getElementById('inputHoTen').value = data.student_info.ho_ten || '';
-                document.getElementById('inputLop').value = data.student_info.lop || '';
-                document.getElementById('inputNamHoc').value = data.student_info.nam_hoc || '';
-                document.getElementById('inputBan').value = data.student_info.ban || '';
+  if(imageError||!signedData?.signedUrl){
+    return Swal.fire('Lỗi ảnh','Không thể tải ảnh học bạ: '+(imageError?.message||'Không tạo được đường dẫn ảnh.'),'error');
+  }
 
-                const warningContainer = document.getElementById('warningContainer');
-                const warningList = document.getElementById('warningList');
-                warningList.innerHTML = '';
-                
-                if (data.warnings && data.warnings.length > 0) {
-                    data.warnings.forEach(w => {
-                        const li = document.createElement('li');
-                        let formattedText = w.replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-[#B45309]">$1</strong>');
-                        li.innerHTML = `<span class="flex items-start gap-2"><span>${formattedText}</span></span>`;
-                        warningList.appendChild(li);
-                    });
-                    const parent = document.querySelector('.lg\\:col-span-7');
-                    parent.insertBefore(warningContainer, parent.children[0]);
-                    warningContainer.classList.remove('hidden');
-                    Toast.fire({ icon: 'warning', title: 'Phát hiện thiếu sót hoặc sai lệch!' });
-                } else {
-                    warningContainer.classList.add('hidden');
-                }
+  currentDocId=data.id;
+  currentImagePath=data.image_path;
+  currentImageFile=null;
+  activeBatchIndex=-1;
+  $('batchResultsContainer').classList.add('hidden');
 
-                renderTable(data.table_data);
-                triggerAutoSave(); // Tự động lưu ngay lần đầu đọc xong
+  const info=data.student_info||{};
+  $('inputHoTen').value=info.ho_ten||'';
+  $('inputLop').value=info.lop||'';
+  $('inputNamHoc').value=info.nam_hoc||'';
+  $('inputBan').value=info.ban||'';
 
-            } catch (err) {
-                stopLoadingStatus();
-                document.getElementById('loading').classList.add('hidden');
-                Swal.fire({ icon: 'error', title: 'Lỗi', text: err.message, confirmButtonColor: '#0071E3' });
-            }
-        }
+  renderTable(data.table_data||{headers:[],rows:[]});
+  showWarnings(Array.isArray(data.warnings)?data.warnings:[]);
 
-        function renderTable(tableData) {
-            const table = document.getElementById('scoreTable'); table.innerHTML = '';
-            if (!tableData || !tableData.headers) return;
+  if(currentObjectUrl){URL.revokeObjectURL(currentObjectUrl);currentObjectUrl=null;}
+  try{zoom.detach('#imagePreview');}catch(e){}
+  $('imagePreview').src=signedData.signedUrl;
+  try{zoom.attach('#imagePreview');}catch(e){}
 
-            let thead = '<thead class="bg-white/80 backdrop-blur-md text-[#86868B] text-[11px] font-semibold uppercase tracking-widest sticky top-0 z-10 shadow-[0_1px_0_rgba(0,0,0,0.05)]"><tr>';
-            tableData.headers.forEach((h, idx) => {
-                let cleanHeader = String(h).trim().toUpperCase();
-                if (['HKYL', 'HKYII', 'HKY II'].includes(cleanHeader)) cleanHeader = 'HKY II';
-                else if (['HKYI', 'HKY1'].includes(cleanHeader)) cleanHeader = 'HKY I';
-                
-                if (idx === 0) thead += `<th class="px-5 py-3 font-semibold min-w-[120px]">${cleanHeader}</th>`;
-                else thead += `<th class="px-3 py-3 font-semibold relative group min-w-[90px]"><div contenteditable="true" oninput="triggerAutoSave()" class="editable-header rounded px-2 py-1 pr-6 transition-colors">${cleanHeader}</div><button onclick="deleteColumn(this)" class="absolute top-1/2 -translate-y-1/2 right-1 text-[#FF3B30] hover:text-[#D70015] p-1.5 rounded-full hover:bg-[#FF3B30]/10 transition-colors opacity-0 group-hover:opacity-100" title="Xóa cột này"><i class="fa-solid fa-circle-xmark text-[14px]"></i></button></th>`;
-            });
-            thead += `<th class="px-3 py-3 font-semibold text-center w-12">Xóa</th></tr></thead>`;
-
-            const errorRegex = /^((10(\.0)?)|([0-9](\.\d)?)|[ĐDcCmM]|CĐ|cđ)$/i;
-            let tbody = '<tbody class="divide-y divide-[#F5F5F7] text-[#1D1D1F]">';
-            tableData.rows.forEach(row => {
-                tbody += '<tr class="hover:bg-[#F5F5F7]/70 transition-colors duration-200 group">';
-                row.forEach((cell, idx) => {
-                    const cellStr = String(cell).trim();
-                    let isError = (idx > 0 && cellStr !== "" && cellStr !== "nan" && !errorRegex.test(cellStr));
-                    const displayValue = cell === 'nan' ? '' : cell;
-                    tbody += `<td contenteditable="true" oninput="triggerAutoSave()" class="px-5 py-3 outline-none focus:bg-white focus:shadow-[inset_0_0_0_2px_#0071E3] transition-all rounded-md m-0.5 ${isError ? 'highlight-error' : ''}">${displayValue}</td>`;
-                });
-                tbody += `<td class="px-3 py-3 text-center align-middle"><button onclick="deleteRow(this)" class="text-[#FF3B30] hover:text-[#D70015] p-2 rounded-full hover:bg-[#FF3B30]/10 transition-colors opacity-0 group-hover:opacity-100"><i class="fa-solid fa-trash-can"></i></button></td></tr>`;
-            });
-            tbody += '</tbody>';
-            table.innerHTML = thead + tbody;
-        }
-
-        function addColumn() {
-            const table = document.getElementById('scoreTable');
-            const theadRow = table.querySelector('thead tr');
-            const tbodyRows = table.querySelectorAll('tbody tr');
-            if (!theadRow) return Toast.fire({ icon: 'warning', title: 'Vui lòng tải lên học bạ trước khi thêm!' });
-
-            const newTh = document.createElement('th');
-            newTh.className = "px-3 py-3 font-semibold relative group min-w-[90px]";
-            newTh.innerHTML = `<div contenteditable="true" oninput="triggerAutoSave()" class="editable-header rounded px-2 py-1 pr-6 transition-colors text-[#0071E3]">CỘT MỚI</div><button onclick="deleteColumn(this)" class="absolute top-1/2 -translate-y-1/2 right-1 text-[#FF3B30] hover:text-[#D70015] p-1.5 rounded-full hover:bg-[#FF3B30]/10 transition-colors opacity-0 group-hover:opacity-100"><i class="fa-solid fa-circle-xmark text-[14px]"></i></button>`;
-            theadRow.insertBefore(newTh, theadRow.lastElementChild);
-
-            tbodyRows.forEach(row => {
-                const newTd = document.createElement('td');
-                newTd.contentEditable = "true";
-                newTd.oninput = triggerAutoSave;
-                newTd.className = "px-5 py-3 outline-none focus:bg-white focus:shadow-[inset_0_0_0_2px_#0071E3] transition-all rounded-md m-0.5 bg-[#0071E3]/5"; 
-                row.insertBefore(newTd, row.lastElementChild);
-            });
-            triggerAutoSave();
-        }
-
-        function deleteColumn(btn) {
-            Swal.fire({ title: 'Xóa cột này?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#FF3B30', confirmButtonText: 'Xóa' }).then((result) => {
-                if (result.isConfirmed) {
-                    const th = btn.closest('th'); const tr = th.parentElement; const index = Array.from(tr.children).indexOf(th);
-                    th.remove();
-                    document.querySelectorAll('#scoreTable tbody tr').forEach(row => { if (row.children[index]) row.children[index].remove(); });
-                    triggerAutoSave();
-                }
-            });
-        }
-
-        function addRow() {
-            const tbody = document.querySelector('#scoreTable tbody');
-            const thead = document.querySelector('#scoreTable thead');
-            if (!tbody || !thead) return Toast.fire({ icon: 'warning', title: 'Vui lòng tải lên học bạ trước!' });
-
-            const tr = document.createElement('tr'); tr.className = 'hover:bg-[#F5F5F7]/70 transition-colors duration-200 group';
-            let rowHtml = '';
-            for (let i = 0; i < thead.querySelectorAll('th').length - 1; i++) {
-                rowHtml += `<td contenteditable="true" oninput="triggerAutoSave()" class="px-5 py-3 outline-none focus:bg-white focus:shadow-[inset_0_0_0_2px_#0071E3] transition-all rounded-md m-0.5"></td>`;
-            }
-            rowHtml += `<td class="px-3 py-3 text-center align-middle"><button onclick="deleteRow(this)" class="text-[#FF3B30] hover:text-[#D70015] p-2 rounded-full hover:bg-[#FF3B30]/10 transition-colors opacity-0 group-hover:opacity-100"><i class="fa-solid fa-trash-can"></i></button></td>`;
-            tr.innerHTML = rowHtml; tbody.appendChild(tr); triggerAutoSave();
-        }
-
-        function deleteRow(btn) {
-            Swal.fire({ title: 'Xóa dòng này?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#FF3B30', confirmButtonText: 'Xóa' }).then((result) => {
-                if (result.isConfirmed) { btn.closest('tr').remove(); triggerAutoSave(); }
-            });
-        }
-
-        function exportToExcel() {
-            const table = document.getElementById('scoreTable'); if (table.rows.length === 0) return;
-            const cloneTable = table.cloneNode(true);
-            cloneTable.querySelectorAll('tr').forEach((row, rowIndex) => {
-                if (row.lastElementChild) row.removeChild(row.lastElementChild);
-                if (rowIndex === 0) {
-                    row.querySelectorAll('th').forEach(th => {
-                        const div = th.querySelector('div[contenteditable]');
-                        if (div) th.innerText = div.innerText.trim();
-                    });
-                }
-            });
-            XLSX.writeFile(XLSX.utils.table_to_book(cloneTable, {sheet: "BangDiem"}), `BangDiem_${(document.getElementById('inputHoTen').value.trim() || 'HocSinh').replace(/\s+/g, '_')}.xlsx`);
-        }
-        
-        // ==========================================
-        // TÍNH NĂNG XEM LỊCH SỬ HỌC BẠ ĐÃ LƯU
-        // ==========================================
-        async function openHistoryModal() {
-            if (!currentUser) return Swal.fire('Lỗi', 'Vui lòng đăng nhập để xem lịch sử', 'warning');
-            
-            Swal.fire({
-                title: 'Đang tải lịch sử...',
-                didOpen: () => Swal.showLoading()
-            });
-
-            const { data, error } = await supabaseClient
-                .from('documents')
-                .select('id, student_info, updated_at')
-                .eq('user_id', currentUser.id)
-                .order('updated_at', { ascending: false });
-
-            if (error) {
-                return Swal.fire('Lỗi tải dữ liệu', error.message, 'error');
-            }
-
-            if (!data || data.length === 0) {
-                return Swal.fire('Trống', 'Bạn chưa lưu học bạ nào.', 'info');
-            }
-
-            let html = '<div class="space-y-3 text-left max-h-[60vh] overflow-y-auto mt-4 px-1">';
-            data.forEach(doc => {
-                let name = doc.student_info?.ho_ten || 'Học bạ chưa có tên';
-                let lop = doc.student_info?.lop || '--';
-                let date = new Date(doc.updated_at).toLocaleString('vi-VN', {hour: '2-digit', minute:'2-digit', day: '2-digit', month: '2-digit', year: 'numeric'});
-                
-                html += `
-                    <div class="p-3.5 border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-[#0071E3] transition-all cursor-pointer flex justify-between items-center group" onclick="loadDocument('${doc.id}')">
-                        <div>
-                            <div class="font-semibold text-[15px] text-[#1D1D1F]">${name}</div>
-                            <div class="text-[12px] text-gray-500 mt-1">Lớp: ${lop} &nbsp;&bull;&nbsp; ${date}</div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-gray-300 group-hover:text-[#0071E3] transition-colors"></i>
-                    </div>
-                `;
-            });
-            html += '</div>';
-
-            Swal.fire({
-                title: 'Học bạ đã lưu',
-                html: html,
-                showConfirmButton: false,
-                showCloseButton: true,
-                width: '500px'
-            });
-        }
-
-        async function loadDocument(id) {
-            // KIỂM TRA ĐĂNG NHẬP
-            if (!currentUser) {
-                return Swal.fire({
-                    icon: 'warning',
-                    title: 'Yêu cầu đăng nhập',
-                    text: 'Bạn cần đăng nhập tài khoản để xem lịch sử!',
-                    confirmButtonText: 'Đăng nhập ngay',
-                    confirmButtonColor: '#0071E3'
-                }).then((result) => {
-                    if (result.isConfirmed) openAuthModal();
-                });
-            }
-
-            Swal.fire({ title: 'Đang mở...', didOpen: () => Swal.showLoading() });
-            
-            const { data, error } = await supabaseClient
-                .from('documents')
-                .select('*')
-                .eq('id', id)
-                .single();
-
-            if (error || !data) {
-                return Swal.fire('Lỗi', 'Không thể mở dữ liệu này', 'error');
-            }
-
-            currentDocId = data.id;
-            
-            // Đổ dữ liệu ra các ô thông tin
-            document.getElementById('resultContainer').classList.remove('hidden');
-            document.getElementById('inputHoTen').value = data.student_info?.ho_ten || '';
-            document.getElementById('inputLop').value = data.student_info?.lop || '';
-            document.getElementById('inputNamHoc').value = data.student_info?.nam_hoc || '';
-            document.getElementById('inputBan').value = data.student_info?.ban || '';
-            
-            // -------------------------------------------------------------
-            // TẠO ẢNH BÁO BẢO MẬT BẰNG CÁCH ENCODE BASE64 TRỰC TIẾP
-            // -------------------------------------------------------------
-            const rawSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800" fill="none"><rect width="600" height="800" rx="24" fill="#F5F5F7"/><path d="M300 320C283.431 320 270 333.431 270 350V370H330V350C330 333.431 316.569 320 300 320ZM250 370V350C250 322.386 272.386 300 300 300C327.614 300 350 322.386 350 350V370H360C371.046 370 380 378.954 380 390V470C380 481.046 371.046 490 360 490H240C228.954 490 220 481.046 220 470V390C220 378.954 228.954 370 240 370H250Z" fill="#0071E3"/><text x="50%" y="520" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="600" fill="#1D1D1F" text-anchor="middle">Ảnh không lưu trữ</text><text x="50%" y="550" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" fill="#86868B" text-anchor="middle">Hệ thống chỉ lưu bảng điểm và thông tin</text><text x="50%" y="570" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" fill="#86868B" text-anchor="middle">để đảm bảo an toàn dữ liệu cá nhân.</text></svg>`;
-            
-            // Yêu cầu trình duyệt chuyển SVG sang Base64 để Safari không bị lỗi
-            const securityPlaceholder = "data:image/svg+xml;base64," + window.btoa(unescape(encodeURIComponent(rawSvg)));
-            
-            const imgPreview = document.getElementById('imagePreview');
-            imgPreview.src = securityPlaceholder;
-            
-            // Tắt tính năng zoom khi hiển thị ảnh bảo mật
-            try { zoom.detach('#imagePreview'); } catch(e) {}
-            
-            // Render lại bảng điểm
-            renderTable(data.table_data);
-            
-            document.getElementById('saveBadgeIcon').className = "fa-solid fa-cloud-check text-[#34C759]";
-            document.getElementById('saveBadgeText').innerText = "Đã lưu nháp";
-
-            Swal.close();
-            Toast.fire({ icon: 'success', title: 'Đã mở học bạ!' });
-        }
-        // ==========================================
-        // ĐIỀU HƯỚNG BẢNG ĐIỂM BẰNG 4 MŨI TÊN + ENTER
-        // ==========================================
-        document.addEventListener('keydown', function(e) {
-            const currentCell = e.target;
-            
-            if (currentCell.tagName !== 'TD' || !currentCell.hasAttribute('contenteditable')) return;
-
-            const currentRow = currentCell.closest('tr');
-            const tbody = currentCell.closest('tbody');
-            if (!tbody) return;
-            
-            const rows = Array.from(tbody.querySelectorAll('tr'));
-            const rowIndex = rows.indexOf(currentRow);
-            const cells = Array.from(currentRow.children);
-            const colIndex = cells.indexOf(currentCell);
-
-            let nextCell = null;
-
-            switch(e.key) {
-                case 'ArrowUp':
-                    if (rowIndex > 0) nextCell = rows[rowIndex - 1].children[colIndex];
-                    e.preventDefault();
-                    break;
-                    
-                case 'ArrowDown':
-                case 'Enter': 
-                    if (rowIndex < rows.length - 1) nextCell = rows[rowIndex + 1].children[colIndex];
-                    e.preventDefault();
-                    break;
-                    
-                case 'ArrowLeft':
-                    // Lùi sang trái, bỏ qua các cột không có contenteditable
-                    for (let i = colIndex - 1; i >= 0; i--) {
-                        if (cells[i].hasAttribute('contenteditable')) {
-                            nextCell = cells[i];
-                            break;
-                        }
-                    }
-                    e.preventDefault();
-                    break;
-                    
-                case 'ArrowRight':
-                    // Tiến sang phải, bỏ qua các cột không có contenteditable
-                    for (let i = colIndex + 1; i < cells.length; i++) {
-                        if (cells[i].hasAttribute('contenteditable')) {
-                            nextCell = cells[i];
-                            break;
-                        }
-                    }
-                    e.preventDefault();
-                    break;
-            }
-
-            if (nextCell && nextCell.hasAttribute('contenteditable')) {
-                nextCell.focus();
-                
-                // Bôi đen sẵn text trong ô mới
-                const selection = window.getSelection();
-                const range = document.createRange();
-                range.selectNodeContents(nextCell);
-                selection.removeAllRanges();
-                selection.addRange(range);
-            }
-        });
-    </script>
+  $('resultContainer').classList.remove('hidden');
+  setSaveStatus('saved','Đã lưu lên đám mây');
+  Swal.close();
+  Toast.fire({icon:'success',title:'Đã mở học bạ'});
+}
+document.addEventListener('keydown',e=>{const cell=e.target;if(cell.tagName!=='TD'||!cell.isContentEditable)return;const row=cell.closest('tr'),tbody=cell.closest('tbody');if(!tbody)return;const rows=Array.from(tbody.rows),ri=rows.indexOf(row),cells=Array.from(row.children),ci=cells.indexOf(cell);let next=null;switch(e.key){case'ArrowUp':if(ri>0)next=rows[ri-1].children[ci];e.preventDefault();break;case'ArrowDown':case'Enter':if(ri<rows.length-1)next=rows[ri+1].children[ci];e.preventDefault();break;case'ArrowLeft':if(getSelection()?.toString()==='')for(let i=ci-1;i>=0;i--)if(cells[i].isContentEditable){next=cells[i];break;}if(next)e.preventDefault();break;case'ArrowRight':if(getSelection()?.toString()==='')for(let i=ci+1;i<cells.length;i++)if(cells[i].isContentEditable){next=cells[i];break;}if(next)e.preventDefault();break;}if(next?.isContentEditable){next.focus();const range=document.createRange();range.selectNodeContents(next);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}});
+</script>
 </body>
 </html>

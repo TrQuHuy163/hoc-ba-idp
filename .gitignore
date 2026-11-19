@@ -1,3 +1,12 @@
 venv/
 __pycache__/
 config.js
+# macOS
+.DS_Store
+
+# Backup files
+*.backup
+*.backup_*
+*.bak
+*.bak_*
+*.before_*

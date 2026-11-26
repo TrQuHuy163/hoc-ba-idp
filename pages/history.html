@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduScan — Lịch sử học bạ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
+  <script src="/config.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,.15); border-radius: 100px; }
+    .apple-shadow { box-shadow: 0 4px 24px rgba(0,0,0,.04), 0 1px 2px rgba(0,0,0,.02); }
+    .history-card { transition: transform .18s ease, box-shadow .18s ease; }
+    .history-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.07); }
+  </style>
+</head>
+<body class="bg-[#F5F5F7] min-h-screen flex flex-col text-[#1D1D1F] antialiased">
+  <header class="bg-white/70 backdrop-blur-xl border-b border-[#E5E5EA] py-3 px-4 md:px-6 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex justify-between items-center gap-3">
+      <a href="/" class="flex items-center space-x-2.5 shrink-0 text-inherit no-underline">
+        <div class="bg-[#1D1D1F] text-white w-8 h-8 rounded-lg flex items-center justify-center text-sm shadow-sm">
+          <i class="fa-solid fa-leaf"></i>
+        </div>
+        <div>
+          <h1 class="text-[17px] font-semibold tracking-tight leading-tight">EduScan</h1>
+          <p class="text-[11px] text-[#86868B] font-medium">Hệ thống Số hóa Học bạ</p>
+        </div>
+      </a>
+      <div class="flex items-center gap-2 md:gap-3">
+        <div id="saveBadge" class="hidden text-[12px] font-medium px-3 py-1.5 rounded-full bg-gray-100 text-[#86868B] items-center gap-1.5">
+          <i id="saveBadgeIcon" class="fa-solid fa-cloud text-[#34C759]"></i>
+          <span id="saveBadgeText">Đã lưu nháp</span>
+        </div>
+        <div id="authContainer">
+          <button id="loginBtn" onclick="window.location.href='/'"
+            class="bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-2 rounded-full text-[13px] font-medium flex items-center gap-2 shadow-sm">
+            <i class="fa-solid fa-user"></i> Đăng nhập
+          </button>
+          <div id="userInfo" class="hidden items-center gap-2">
+            <div id="userAvatar" class="w-8 h-8 rounded-full bg-[#0071E3] text-white flex items-center justify-center font-semibold text-xs uppercase">U</div>
+            <span id="userEmail" class="text-[13px] font-medium hidden sm:inline"></span>
+            <button onclick="window.location.href='/history'" class="text-[#86868B] hover:text-[#0071E3] bg-gray-100 p-2 rounded-full" title="Lịch sử">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </button>
+            <button id="historyLogoutBtn" class="text-[#86868B] hover:text-[#FF3B30] bg-gray-100 p-2 rounded-full" title="Đăng xuất">
+              <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-8 space-y-6">
+    <section class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <p class="text-[12px] font-semibold tracking-wide text-[#0071E3] mb-1">EDUSCAN</p>
+        <h2 class="text-2xl md:text-3xl font-semibold tracking-tight">Lịch sử học bạ</h2>
+        <p class="text-[14px] text-[#86868B] mt-2">Các học bạ bạn đã xử lý và lưu trữ.</p>
+      </div>
+      <a href="/" class="inline-flex items-center gap-2 bg-[#0071E3] hover:bg-[#0077ED] text-white px-4 py-2.5 rounded-full text-[13px] font-medium shadow-sm no-underline">
+        <i class="fa-solid fa-plus"></i> Tạo kết quả mới
+      </a>
+    </section>
+
+    <section class="bg-white rounded-[24px] p-5 md:p-6 apple-shadow">
+      <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mb-5">
+        <div class="relative w-full sm:max-w-md">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-[#86868B]"></i>
+          <input id="searchInput" type="search" placeholder="Tìm theo tên học sinh, lớp, năm học..."
+            class="w-full pl-10 pr-4 py-3 rounded-xl border border-[#D2D2D7] bg-white text-[14px] outline-none focus:border-[#0071E3] focus:ring-4 focus:ring-blue-100">
+        </div>
+        <button id="refreshBtn" class="px-4 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-[13px] font-medium">
+          <i class="fa-solid fa-rotate-right mr-2"></i>Làm mới
+        </button>
+      </div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-semibold text-[15px]">Các học bạ đã lưu</h3>
+        <span id="recordCount" class="text-[12px] text-[#86868B]">0 bản ghi</span>
+      </div>
+      <div id="loadingState" class="py-12 text-center text-[#86868B]">
+        <i class="fa-solid fa-spinner fa-spin text-xl mb-3"></i>
+        <p class="text-[13px]">Đang tải lịch sử...</p>
+      </div>
+      <div id="historyList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="emptyState" class="hidden py-14 text-center">
+        <div class="w-14 h-14 rounded-full bg-[#F5F5F7] mx-auto flex items-center justify-center text-[#86868B] text-xl mb-3">
+          <i class="fa-regular fa-folder-open"></i>
+        </div>
+        <p class="font-semibold text-[#1D1D1F]">Chưa có học bạ nào</p>
+        <p class="text-[13px] text-[#86868B] mt-1">Các học bạ được lưu sẽ xuất hiện tại đây.</p>
+      </div>
+    </section>
+  </main>
+  <script src="/js/history.js"></script>
+</body>
+</html>

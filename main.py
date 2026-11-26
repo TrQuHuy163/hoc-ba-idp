@@ -38,9 +38,9 @@ from core.ai_engine import (
 
 app = FastAPI(
     title="SOTA OCR Học Bạ API",
-    openapi_version="3.0.3",
+    
 )
-
+openapi_version="3.0.3",
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -110,6 +110,23 @@ print("[INFO] Tải mô hình hoàn tất!", flush=True)
 @app.get("/")
 async def serve_index():
     return FileResponse("index.html")
+@app.get("/js/common.js")
+async def serve_common_js():
+    return FileResponse(
+        "js/common.js",
+        media_type="application/javascript"
+    )
+@app.get("/result")
+async def serve_result():
+    return FileResponse("pages/result.html")
+@app.get("/history")
+async def serve_history():
+    return FileResponse("pages/history.html")
+
+
+@app.get("/js/history.js")
+async def serve_history_js():
+    return FileResponse("js/history.js")
 
 
 @app.get("/config.js")

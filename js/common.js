@@ -513,18 +513,10 @@
         let cameraCapturedFiles = [];
 
         dropzone.addEventListener('click', e => {
-          if (e.target === fileInput) return;
+  if (e.target === fileInput) return;
 
-          const isMobile =
-            window.matchMedia('(pointer: coarse)').matches ||
-            /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-          if (isMobile) {
-            $('cameraInput').click();
-          } else {
-            fileInput.click();
-          }
-        });
+  fileInput.click();
+});
 
 
 
@@ -578,15 +570,61 @@
         dropzone.addEventListener('drop', async e => { const files = Array.from(e.dataTransfer?.files || []).filter(f => f.type.startsWith('image/')); if (files.length > 1) await handleFiles(files); else if (files.length === 1) await handleFile(files[0]); });
         }
 
-    function startLoadingStatus(count = 1) { $('loading').classList.remove('hidden'); let i = 0; $('loadingText').innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>${count > 1 ? `Đang xử lý ${count} ảnh học bạ...` : loadingSteps[0]}`; clearInterval(loadingInterval); if (count === 1) loadingInterval = setInterval(() => { i = (i + 1) % loadingSteps.length; $('loadingText').innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>${loadingSteps[i]}`; }, 2200); }
-    function stopLoadingStatus() { clearInterval(loadingInterval); loadingInterval = null; $('loading').classList.add('hidden'); }
+    function startLoadingStatus(count = 1) {
+      $('loading').classList.remove('hidden');
+
+      let i = 0;
+
+      $('loadingText').innerHTML = `
+        <i class="fa-solid fa-spinner fa-spin mr-2"></i>
+        ${count > 1
+          ? `Đang xử lý ${count} ảnh học bạ...`
+          : loadingSteps[0]
+        }
+      `;
+
+      clearInterval(loadingInterval);
+
+      if (count === 1) {
+        loadingInterval = setInterval(() => {
+          i = (i + 1) % loadingSteps.length;
+
+          $('loadingText').innerHTML = `
+            <i class="fa-solid fa-spinner fa-spin mr-2"></i>
+            ${loadingSteps[i]}
+          `;
+        }, 2200);
+      }
+    }   
+    function stopLoadingStatus() {
+      clearInterval(loadingInterval);
+      loadingInterval = null;
+
+      $('loading').classList.add('hidden');
+   }    
     function validateFiles(files) {
       if (!files.length) return 'Chưa chọn ảnh nào.';
       const invalid = files.find(f => !f.type.startsWith('image/')); if (invalid) return `File “${invalid.name}” không phải ảnh.`;
       const oversized = files.find(f => f.size > 15 * 1024 * 1024); if (oversized) return `Ảnh “${oversized.name}” vượt quá 15 MB.`;
       return null;
     }
-    async function requireLogin() { if (currentUser) return true; const r = await Swal.fire({ icon: 'warning', title: 'Yêu cầu đăng nhập', text: 'Bạn cần đăng nhập trước khi xử lý học bạ.', showCancelButton: true, confirmButtonText: 'Đăng nhập ngay', cancelButtonText: 'Đóng', confirmButtonColor: '#0071E3' }); if (r.isConfirmed) openAuthModal(); return false; }
+    async function requireLogin() {
+      if (currentUser) return true;
+
+      const r = await Swal.fire({
+        icon: 'warning',
+        title: 'Yêu cầu đăng nhập',
+        text: 'Bạn cần đăng nhập trước khi xử lý học bạ.',
+        showCancelButton: true,
+        confirmButtonText: 'Đăng nhập ngay',
+        cancelButtonText: 'Đóng',
+        confirmButtonColor: '#0071E3'
+      });
+
+      if (r.isConfirmed) openAuthModal();
+
+      return false;
+    }   
     function setPreview(file) {
       if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
       currentObjectUrl = URL.createObjectURL(file); $('imagePreview').src = currentObjectUrl;
@@ -629,7 +667,7 @@ async function handleFile(file) {
   $('batchResultsContainer').classList.add('hidden');
   $('resultContainer').classList.add('hidden');
 
-  setPreview(file);
+  //setPreview(file);
   startLoadingStatus(1);
 
   const fd = new FormData();
@@ -652,25 +690,26 @@ async function handleFile(file) {
     }
 
     fillStudentForm(data, file);
+    // Hiển thị kết quả OCR ngay lập tức
+    fillStudentForm(data, file);
 
     // Hủy lần tự động lưu đang chờ
     clearTimeout(autoSaveTimer);
 
-    // Lưu dữ liệu trước khi chuyển trang
-    const savedId = await saveCurrentDocument();
+    // Lưu dữ liệu nền, không chờ Supabase phản hồi
+    saveCurrentDocument()
+      .then(savedId => {
+        if (savedId) {
+          console.log('Đã lưu học bạ:', savedId);
+        } else {
+          console.error('Lưu học bạ thất bại.');
+        }
+      })
+      .catch(error => {
+        console.error('Lỗi lưu học bạ:', error);
+      });
 
-    console.log('ID học bạ đã lưu:', savedId);
-
-    if (!savedId) {
-      console.error('Không thể chuyển trang vì lưu thất bại.');
-      return;
-    }
-
-    console.log('Đang chuyển sang trang kết quả...');
-
-    window.location.href =
-      `/result?id=${encodeURIComponent(savedId)}`;
-
+    console.log('Đã hiển thị kết quả OCR.');
   } catch (err) {
     console.error('Lỗi xử lý ảnh:', err);
 
@@ -949,7 +988,48 @@ async function handleFile(file) {
       triggerAutoSave();
     }
     function deleteRow(btn) { Swal.fire({ title: 'Xóa dòng này?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#FF3B30', confirmButtonText: 'Xóa', cancelButtonText: 'Hủy' }).then(r => { if (r.isConfirmed) { btn.closest('tr').remove(); triggerAutoSave(); } }); }
-    function exportToExcel() { const data = readTableData(); if (!data.headers.length) return Toast.fire({ icon: 'warning', title: 'Không có bảng điểm để xuất' }); const rows = [data.headers, ...data.rows]; const ws = XLSX.utils.aoa_to_sheet(rows); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BangDiem'); const name = ($('inputHoTen').value.trim() || 'HocSinh').replace(/[^\p{L}\p{N}_-]+/gu, '_'); XLSX.writeFile(wb, `BangDiem_${name}.xlsx`); }
+   // function exportToExcel() { const data = readTableData(); if (!data.headers.length) return Toast.fire({ icon: 'warning', title: 'Không có bảng điểm để xuất' }); const rows = [data.headers, ...data.rows]; const ws = XLSX.utils.aoa_to_sheet(rows); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BangDiem'); const name = ($('inputHoTen').value.trim() || 'HocSinh').replace(/[^\p{L}\p{N}_-]+/gu, '_'); XLSX.writeFile(wb, `BangDiem_${name}.xlsx`); }
+    function exportToExcel() {
+    const data = readTableData();
+
+      if (!data.headers.length) {
+          return Toast.fire({
+              icon: 'warning',
+              title: 'Không có bảng điểm để xuất'
+          });
+      }
+
+      // Lấy thông tin học sinh
+      const hoTen = $('inputHoTen').value.trim();
+      const lop = $('inputLop').value.trim();
+      const namHoc = $('inputNamHoc').value.trim();
+      const ban = $('inputBan').value.trim();
+
+      // Tạo nội dung Excel
+      const rows = [
+          ['THÔNG TIN HỌC SINH'],
+          ['Họ và tên', hoTen],
+          ['Lớp', lop],
+          ['Năm học', namHoc],
+          ['Ban / Chuyên', ban],
+          [],
+          data.headers,
+          ...data.rows
+      ];
+
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(wb, ws, 'BangDiem');
+
+      // Đặt tên file theo học sinh
+      const name = (hoTen || 'HocSinh')
+          .replace(/[^\p{L}\p{N}_-]+/gu, '_');
+
+      XLSX.writeFile(wb, `BangDiem_${name}.xlsx`);
+  }
+
+
     function exportBatchToExcel() { const valid = batchResults.filter(isSuccessfulItem); if (!valid.length) return Toast.fire({ icon: 'warning', title: 'Không có kết quả để xuất' }); const wb = XLSX.utils.book_new(); valid.forEach((item, index) => { const info = item.result.student_info || {}, td = item.result.table_data || {}, headers = Array.isArray(td.headers) ? td.headers : [], rows = Array.isArray(td.rows) ? td.rows : []; const aoa = [['Họ và tên', info.ho_ten || ''], ['Lớp', info.lop || ''], ['Năm học', info.nam_hoc || ''], ['Ban / Chuyên', info.ban || ''], [], headers, ...rows]; let sheet = (info.ho_ten || item.filename || `HocSinh${index + 1}`).replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31) || `HocSinh${index + 1}`; let base = sheet, n = 2; while (wb.SheetNames.includes(sheet)) sheet = (base.slice(0, 27) + `_${n++}`).slice(0, 31); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheet); }); XLSX.writeFile(wb, 'EduScan_TatCaHocBa.xlsx'); }
     function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     
@@ -1045,17 +1125,23 @@ async function handleFile(file) {
             throw new Error('Không thể lưu dữ liệu trước khi xóa.');
         }
 
-        // Xóa mềm: chỉ cập nhật deleted_at.
-        const { error } = await supabaseClient
+        const { data, error } = await supabaseClient
             .from('ocr_history')
             .update({
                 deleted_at: new Date().toISOString()
             })
             .eq('id', currentDocId)
             .eq('user_id', currentUser.id)
-            .is('deleted_at', null);
+            .is('deleted_at', null)
+            .select('id');
 
         if (error) throw error;
+
+        if (!data || data.length === 0) {
+            throw new Error(
+                'Không xóa được học bạ. Hãy kiểm tra quyền UPDATE trong Supabase hoặc trạng thái bản ghi.'
+            );
+        }
 
         await Swal.fire({
             icon: 'success',

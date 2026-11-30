@@ -76,9 +76,17 @@
           <input id="searchInput" type="search" placeholder="Tìm theo tên học sinh, lớp, năm học..."
             class="w-full pl-10 pr-4 py-3 rounded-xl border border-[#D2D2D7] bg-white text-[14px] outline-none focus:border-[#0071E3] focus:ring-4 focus:ring-blue-100">
         </div>
-        <button id="refreshBtn" class="px-4 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-[13px] font-medium">
-          <i class="fa-solid fa-rotate-right mr-2"></i>Làm mới
-        </button>
+        <div class="flex gap-2">
+          <button id="deleteAllBtn"
+            class="px-4 py-3 rounded-full bg-red-50 hover:bg-red-100 text-red-600 text-[13px] font-medium">
+            <i class="fa-regular fa-trash-can mr-2"></i>Xóa tất cả
+          </button>
+
+          <button id="refreshBtn"
+            class="px-4 py-3 rounded-full bg-gray-100 hover:bg-gray-200 text-[13px] font-medium">
+            <i class="fa-solid fa-rotate-right mr-2"></i>Làm mới
+          </button>
+        </div>
       </div>
       <div class="flex items-center justify-between mb-4">
         <h3 class="font-semibold text-[15px]">Các học bạ đã lưu</h3>
@@ -98,6 +106,16 @@
       </div>
     </section>
   </main>
+  <footer class="mt-12 py-8">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="text-[#86868B] text-[12px] font-medium text-center md:text-left">
+        <p>© 2026 EduScan. All rights reserved.</p>
+        <p class="mt-1 opacity-80">AI-powered Academic Record Digitization System.</p>
+      </div>
+      <div class="text-[#86868B] flex gap-5"><i class="fa-brands fa-github text-[18px]"></i><i
+          class="fa-solid fa-envelope text-[18px]"></i></div>
+    </div>
+  </footer>
   <script src="/js/history.js"></script>
 </body>
 </html>
